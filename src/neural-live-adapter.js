@@ -28,6 +28,11 @@ const liveStatus = t => {
   if ((t.pendingRequestCount || 0) > 0) return {label: 'NEEDS YOU', color: '#ffb547', prog: .35};
   return LIVE_STATUS[t.status] || {label: String(t.status || 'IDLE').toUpperCase(), color: '#8a94a6', prog: .2};
 };
+/* NEURAL is an active-session view: a thread earns a node only while T3 says
+   it is in progress. Idle, completed, failed, cancelled and interrupted
+   threads are history and stay off the ring. */
+const LIVE_ACTIVE_STATUSES = new Set(['running', 'waiting', 'queued', 'starting', 'preparing']);
+const liveIsActive = thread => LIVE_ACTIVE_STATUSES.has(thread && thread.status);
 const liveRank = t => {
   if ((t.pendingRequestCount || 0) > 0) return 0;
   if (t.status === 'waiting') return 1;
@@ -124,12 +129,16 @@ function liveSeedHeat() {
 
 function liveApply(snapshot) {
   liveData = snapshot;
-  const threads = (snapshot.threads || []).slice().sort((a, b) =>
+  const allThreads = Array.isArray(snapshot.threads) ? snapshot.threads : [];
+  // Only in-progress sessions get ring nodes; the rest are cumulative counters.
+  const threads = allThreads.filter(liveIsActive).sort((a, b) =>
     liveRank(a) - liveRank(b) || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
-  // Fill the ring: projects become anchors, threads take the remaining nodes.
-  // When there are few threads, show more projects instead of leaving grey slots.
-  const projectSlots = Math.min((snapshot.projects || []).length, Math.max(3, 12 - Math.min(12, threads.length)));
-  const projects = (snapshot.projects || []).slice()
+  // Fill the ring: only projects that own an in-progress session stay as
+  // anchors, so a settled project leaves the HUD with its threads.
+  const activeProjectIds = new Set(threads.map(thread => thread.projectId));
+  const activeProjects = (snapshot.projects || []).filter(project => activeProjectIds.has(project.id));
+  const projectSlots = Math.min(activeProjects.length, Math.max(3, 12 - Math.min(12, threads.length)));
+  const projects = activeProjects.slice()
     .sort((a, b) => (b.activeCount || 0) - (a.activeCount || 0) || (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))
     .slice(0, projectSlots);
   const totals = snapshot.totals || {};
@@ -143,11 +152,11 @@ function liveApply(snapshot) {
   liveSlots = new Map();
   liveProjects = new Map();
   liveThreads = new Map();
-  liveRunning = totals.running || threads.filter(t => t.status === 'running').length;
-  liveWaiting = totals.waiting || threads.filter(t => t.status === 'waiting').length;
+  liveRunning = threads.filter(t => t.status === 'running').length;
+  liveWaiting = threads.filter(t => t.status === 'waiting').length;
   liveNeeds = totals.needsInput || 0;
-  liveDone = threads.filter(t => t.status === 'completed').length;
-  const liveFailed = threads.filter(t => t.status === 'failed').length;
+  liveDone = allThreads.filter(t => t.status === 'completed').length;
+  const liveFailed = allThreads.filter(t => t.status === 'failed').length;
   const chRows = [
     ['RUNNING', totals.running || 0, '#3ce69a'],
     ['WAITING', totals.waiting || 0, '#ffb547'],
@@ -197,6 +206,11 @@ function liveApply(snapshot) {
     slot++;
   }
 
+  // Slack slots stay on the HUD as empty rows, never as idle-session nodes.
+  for (let i = slot; i < 13; i++) {
+    liveRow(i, AG[i].k || `N${i}`, 'EMPTY', 'No active session', '#6b7685', 'EMPTY');
+  }
+
   // The crawler row becomes the live "needs you" counter; the probe itself stays as a visual.
   liveRow(13, 'NEED', 'NEEDS YOU', `${liveNeeds} pending · ${liveWaiting} waiting`, '#ffb547', 'WATCH');
   Object.assign(AG[13], {cur: null, inbox: [], prog: 0, outs: liveNeeds});
@@ -206,7 +220,7 @@ function liveApply(snapshot) {
     const thread = liveThreads.get(slot);
     return thread && ['running', 'waiting', 'queued', 'starting', 'preparing'].includes(thread.status);
   });
-  crawl.target = patrol || (liveProjects.size ? [...liveProjects.values()][0] : 3);
+  crawl.target = patrol || (liveProjects.size ? [...liveProjects.values()][0] : 0);
   if (!liveHeatSeeded) liveSeedHeat();
 
   const recent = threads.slice().sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));

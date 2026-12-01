@@ -49,6 +49,10 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.doesNotMatch(html, /\.p-heat,\.p-crawl,#spark\{display:none/);
     assert.match(html, /liveHeatLoad/);
     assert.match(html, /liveSeedHeat/);
+    // NEURAL shows in-progress sessions only; historical threads are counters.
+    assert.match(html, /const LIVE_ACTIVE_STATUSES = new Set/);
+    assert.match(html, /allThreads\.filter\(liveIsActive\)/);
+    assert.match(html, /No active session/);
     assert.match(html, /probeArrive = function/);
     assert.match(html, /crawlerStep\(dt\)/);
     assert.match(html, /sendSignal\(0, slot, liveStatus\(thread\)\.color, \(\) => \{/);
