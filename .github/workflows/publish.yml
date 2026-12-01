@@ -24,17 +24,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
         with:
-          bun-version: 1.4.5
+          node-version: "22"
 
-      - run: bun install --frozen-lockfile
+      - name: Test
+        run: node --test test/*.test.mjs
 
-      - name: Type-check
-        run: bun run lint
-
-      - name: Build
-        run: bun run build
+      - name: Build the board
+        run: node scripts/build.mjs
 
   publish:
     needs: verify
@@ -53,9 +51,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Immutable tag: the full commit SHA. No "latest", no roles, no reuse.
-      # oracle-vm pins this exact tag; the image can always be rebuilt from the
-      # commit it names.
+      # Immutable tag: the full commit SHA. No "latest", no reuse.
       - name: Build and push
         env:
           IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}

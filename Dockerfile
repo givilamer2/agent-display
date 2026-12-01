@@ -1,18 +1,30 @@
-# Build the static app.
-FROM oven/bun:1.4.5 AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
-COPY index.html vite.config.ts tsconfig.json ./
+COPY package.json ./
+COPY scripts ./scripts
 COPY src ./src
-RUN bun run build
+COPY vendor ./vendor
+RUN node scripts/build.mjs
 
-# Serve it. The same nginx contract as every other app: static SPA on :80,
-# GET /healthz for probes, /api and /ws left to the reverse proxy.
-FROM nginx:1.27-alpine AS runtime
+FROM node:22-alpine AS runtime
 
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+WORKDIR /app
+# The server runs unprivileged, so it listens on 8080. A Kubernetes Service
+# maps its port 80 to this targetPort; the app contract at the Service level
+# is unchanged.
+ENV NODE_ENV=production \
+    PORT=8080 \
+    HOST=0.0.0.0
 
-EXPOSE 80
+COPY package.json ./
+COPY server.mjs ./
+COPY lib ./lib
+COPY scripts ./scripts
+COPY src ./src
+COPY vendor ./vendor
+COPY --from=build /app/dist ./dist
+
+USER node
+EXPOSE 8080
+CMD ["node", "server.mjs"]
