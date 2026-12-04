@@ -35,6 +35,8 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /NEXT TO CHANGE PAGES/);
     assert.doesNotMatch(html, /doubleTapBlocked|lastTap/);
     assert.match(html, /AGENT DISPLAY/);
+    assert.match(html, /id="lBeszel" href="https:\/\/ntnucampus\.duckdns\.org:9443\/" target="_blank"/);
+    assert.match(html, /id="sBeszel" href="https:\/\/ntnucampus\.duckdns\.org:9443\/" target="_blank"/);
 
     assert.match(html, /NEURAL · Live Neural Ring/);
     assert.match(html, /LIVE T3 ADAPTER/);

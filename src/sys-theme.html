@@ -60,7 +60,7 @@ button{color:inherit}
 .clock{display:grid; justify-items:end; gap:2px; margin-right:4px}
 .clock b{font-size:15px; font-weight:700; letter-spacing:.06em; color:var(--ink)}
 .clock small{font-size:8px; letter-spacing:.18em; color:var(--dim)}
-.icon-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:4px; background:rgba(8,18,26,.7); color:var(--mute); cursor:pointer; transition:border-color .15s, color .15s, background .15s}
+.icon-btn{width:34px; height:34px; display:grid; place-items:center; border:1px solid var(--line); border-radius:4px; background:rgba(8,18,26,.7); color:var(--mute); cursor:pointer; text-decoration:none; transition:border-color .15s, color .15s, background .15s}
 .icon-btn:hover,.icon-btn:focus-visible{border-color:var(--cyan); color:var(--cyan); outline:none; background:rgba(73,230,245,.06)}
 .icon-btn.spin svg{animation:spin .7s linear infinite}
 .icon-btn svg{width:15px; height:15px; display:block}
@@ -231,6 +231,9 @@ button{color:inherit}
       </div>
       <div class="hud-right">
         <div class="clock"><b id="sClock">--:--:--</b><small id="sDate">----</small></div>
+        <a class="icon-btn" id="sBeszel" href="https://ntnucampus.duckdns.org:9443/" target="_blank" rel="noopener noreferrer" title="Beszel VM monitor" aria-label="Beszel VM monitor">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12L17 12h4"/></svg>
+        </a>
         <button class="icon-btn" id="sRefresh" type="button" title="Refresh" aria-label="Refresh">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.4"/><path d="M20 4v7h-7"/></svg>
         </button>
