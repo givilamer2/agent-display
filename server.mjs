@@ -78,7 +78,7 @@ async function ensureBuild() {
   // The image is built once, but the Beszel route can differ per deployment.
   // Keep the iframe pointed at this environment's hub.
   html = html.replace(
-    /(<iframe id="beszel-frame" src=")[^"]*(")/,
+    /(<iframe id="beszel-frame" data-src=")[^"]*(")/,
     (_, open, close) => open + BESZEL_PUBLIC_URL + close
   );
 }

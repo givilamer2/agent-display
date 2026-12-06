@@ -448,7 +448,30 @@
     eventFeed
   };
 
-  load();
-  setInterval(() => { if (!document.hidden) load(); }, 5000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+  // Do not call the T3 MCP on the Beszel landing. The snapshot read is the
+  // expensive part of the page; start it only when a visualiser surface is
+  // actually shown, then pause it again whenever Beszel is visible.
+  let started = false;
+  function start() {
+    if (started) return;
+    started = true;
+    load();
+    setInterval(() => {
+      if (document.hidden) return;
+      if (document.documentElement.dataset.series === 'beszel') return;
+      load();
+    }, 5000);
+  }
+
+  window.addEventListener('agent-series-theme', (event) => {
+    const surface = event && event.detail;
+    if (!surface || surface === 'beszel') return;
+    if (!started) start();
+    else if (!document.hidden) load();
+  });
+  if (document.documentElement.dataset.series && document.documentElement.dataset.series !== 'beszel') start();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (started && document.documentElement.dataset.series !== 'beszel') load();
+  });
 })();
