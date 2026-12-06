@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { McpClient, getSnapshot, getThreadDetail } from './lib/t3.mjs';
 import { getSystemSnapshot } from './lib/system.mjs';
+import { BeszelClient, getBeszelFleet, summarizeT3 } from './lib/beszel.mjs';
 import { isAuthorized, safeEqual } from './lib/auth.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,11 @@ const T3_MCP_URL = process.env.T3_MCP_URL || 'http://127.0.0.1:3773/mcp';
 const T3_MCP_BEARER_TOKEN = process.env.T3_MCP_BEARER_TOKEN || '';
 const DIST = path.join(HERE, 'dist/index.html');
 const SNAPSHOT_TTL_MS = Number(process.env.SNAPSHOT_TTL_MS || 2500);
+const BESZEL_URL = process.env.BESZEL_URL || 'https://ntnucampus.duckdns.org:9443';
+const BESZEL_EMAIL = process.env.BESZEL_EMAIL || '';
+const BESZEL_PASSWORD = process.env.BESZEL_PASSWORD || '';
+const T3_DISPLAY_LABEL = process.env.T3_DISPLAY_LABEL || 'T3 · LAPTOP';
+const FLEET_TTL_MS = Number(process.env.BESZEL_REFRESH_MS || 15_000);
 
 if (!DISPLAY_TOKEN) {
   console.error('agent-display: DISPLAY_TOKEN is required. Run `node scripts/init.mjs` first.');
@@ -43,8 +49,11 @@ let snapshotCache = { at: 0, value: null };
 let snapshotInflight = null;
 let systemPrevious = null;
 let systemCache = { at: 0, value: null };
+let fleetCache = { at: 0, value: null };
+let fleetInflight = null;
 
 const client = new McpClient({ url: T3_MCP_URL, token: T3_MCP_BEARER_TOKEN, timeoutMs: 10_000 });
+const beszel = new BeszelClient({ url: BESZEL_URL, email: BESZEL_EMAIL, password: BESZEL_PASSWORD });
 
 function log(message) {
   console.log(`[${new Date().toISOString()}] ${message}`);
@@ -132,6 +141,49 @@ async function systemSnapshot() {
   return result.snapshot;
 }
 
+function fleetPending(snapshot) {
+  return {
+    configured: beszel.configured,
+    source: 'beszel',
+    url: beszel.url,
+    generatedAt: new Date().toISOString(),
+    systems: [],
+    t3: summarizeT3(snapshot, T3_DISPLAY_LABEL),
+    pending: true,
+    error: null
+  };
+}
+
+function ensureFleet(snapshot) {
+  if (fleetInflight) return fleetInflight;
+  fleetInflight = getBeszelFleet({ client: beszel, t3: snapshot, label: T3_DISPLAY_LABEL })
+    .then(value => {
+      fleetCache = { at: Date.now(), value };
+      return value;
+    })
+    .catch(error => {
+      const value = fleetPending(snapshot);
+      value.error = error.message || 'Beszel API unavailable';
+      fleetCache = { at: Date.now(), value };
+      return value;
+    })
+    .finally(() => { fleetInflight = null; });
+  return fleetInflight;
+}
+
+async function fleetSnapshot(snapshot, { wait = true } = {}) {
+  let value = fleetCache.value && Date.now() - fleetCache.at < FLEET_TTL_MS ? fleetCache.value : null;
+  if (!value) {
+    if (!wait) {
+      ensureFleet(snapshot);
+      value = fleetCache.value || fleetPending(snapshot);
+    } else {
+      value = await ensureFleet(snapshot);
+    }
+  }
+  return Object.assign({}, value, { t3: summarizeT3(snapshot, T3_DISPLAY_LABEL) });
+}
+
 function safeId(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= 240 && !/[\u0000-\u001f]/.test(value);
 }
@@ -163,7 +215,8 @@ const server = http.createServer(async (req, res) => {
         service: 'agent-display',
         uptimeSeconds: Math.round(process.uptime()),
         lastSnapshotAt,
-        environments: 'configured'
+        environments: 'configured',
+        beszel: beszel.configured ? 'configured' : 'disabled'
       });
       return;
     }
@@ -198,7 +251,8 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const value = await snapshot();
-      sendJson(res, 200, value);
+      const fleet = await fleetSnapshot(value, { wait: false });
+      sendJson(res, 200, Object.assign({}, value, { fleet }));
       return;
     }
 
@@ -209,6 +263,17 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       sendJson(res, 200, await systemSnapshot());
+      return;
+    }
+
+    if (url.pathname === '/api/fleet') {
+      if (!isAuthorized({ req, url, displayToken: DISPLAY_TOKEN, telegramBotToken: TELEGRAM_BOT_TOKEN, ownerId: OWNER_ID })) {
+        res.setHeader('WWW-Authenticate', 'Bearer');
+        sendJson(res, 401, { error: 'pairing required' });
+        return;
+      }
+      const value = await snapshot();
+      sendJson(res, 200, await fleetSnapshot(value));
       return;
     }
 

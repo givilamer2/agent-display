@@ -14,6 +14,15 @@ const NEURAL_ADAPTER = path.join(ROOT, 'src/neural-live-adapter.js');
 const NEXT_BUTTON = path.join(ROOT, 'src/next-button.js');
 const MOBILE_TOOLBAR = path.join(ROOT, 'src/mobile-toolbar.js');
 const HQ_LIVE = path.join(ROOT, 'src/hq-live.js');
+const LIVE_CORE = path.join(ROOT, 'src/t3-live-core.js');
+const OPS_LIVE = path.join(ROOT, 'src/ops-live-adapter.js');
+const SPIDER_LIVE = path.join(ROOT, 'src/spider-live-adapter.js');
+const FACTORY_LIVE = path.join(ROOT, 'src/factory-live-adapter.js');
+const NEBULA_LIVE = path.join(ROOT, 'src/nebula-live-adapter.js');
+const FORGE_LIVE = path.join(ROOT, 'src/forge-live-adapter.js');
+const LOOM_LIVE = path.join(ROOT, 'src/loom-live-adapter.js');
+const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
+const PARK_LIVE = path.join(ROOT, 'src/park-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
 const OUT = path.join(ROOT, 'dist/index.html');
 
@@ -37,7 +46,7 @@ function replaceLast(source, search, replacement, label) {
 }
 
 export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCRIPT, sysTemplate = SYS_TEMPLATE, sysScript = SYS_SCRIPT, out = OUT } = {}) {
-  const [base, liveTemplate, liveScript, sysTemplateText, sysScriptText, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton] = await Promise.all([
+  const [base, liveTemplate, liveScript, sysTemplateText, sysScriptText, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, spiderLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive, parkLive] = await Promise.all([
     readFile(vendor, 'utf8'),
     readFile(template, 'utf8'),
     readFile(script, 'utf8'),
@@ -49,7 +58,16 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     readFile(MOBILE_TOOLBAR, 'utf8'),
     readFile(HQ_LIVE, 'utf8'),
     readFile(TELEGRAM_SWIPES, 'utf8'),
-    readFile(NEXT_BUTTON, 'utf8')
+    readFile(NEXT_BUTTON, 'utf8'),
+    readFile(LIVE_CORE, 'utf8'),
+    readFile(OPS_LIVE, 'utf8'),
+    readFile(SPIDER_LIVE, 'utf8'),
+    readFile(FACTORY_LIVE, 'utf8'),
+    readFile(NEBULA_LIVE, 'utf8'),
+    readFile(FORGE_LIVE, 'utf8'),
+    readFile(LOOM_LIVE, 'utf8'),
+    readFile(ION_LIVE, 'utf8'),
+    readFile(PARK_LIVE, 'utf8')
   ]);
 
   let html = base;
@@ -70,16 +88,22 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   html = replaceOnce(html, originalNeuralCode, patchedNeuralCode + '\n\n', 'neural mount');
 
   html = replaceOnce(html, '<head>', `<head>
+<script>\n${liveCore.trim()}\n</script>
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#04070a">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>`, 'head');
 
   html = replaceOnce(html, '<title>Agent 战术大屏</title>', '<title>T3 · Tactical Board</title>', 'title');
+  html = html.replaceAll('示例数据 · 本地模拟 · 未接模型', 'T3 LIVE · READ-ONLY');
+  html = html.replaceAll('示例数据 · 模拟运行', 'T3 LIVE · REAL SIGNAL');
+  html = html.replaceAll(' · 示例数据', ' · T3 LIVE');
+  html = html.replaceAll('示例单价', 'EXTRAPOLATED PRICE');
+
 
   html = replaceOnce(
     html,
     '</style>\n\n<div class="th-host" id="host-ops"',
-    '</style>\n<style>.pk-h b{white-space:nowrap}.pk-h span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.tcard[data-theme-id="ops"],.tcard[data-theme-id="spider"],.tcard[data-theme-id="factory"],.tcard[data-theme-id="nebula"],.tcard[data-theme-id="forge"],.tcard[data-theme-id="works"],.tcard[data-theme-id="ion"],.tcard[data-theme-id="park"],.tcard.next{display:none!important}#mobile-theme-bar{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:6px;font-family:var(--mono)}#mobile-theme-bar[hidden]{display:none!important}#mobile-theme-bar button{appearance:none;border:1px solid rgba(73,230,245,.45);background:rgba(5,12,17,.88);color:#b9d6d3;border-radius:3px;padding:7px 9px;font:700 8px/1 var(--mono);letter-spacing:.14em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#mobile-theme-bar button:hover,#mobile-theme-bar button:focus-visible{border-color:#49e6f5;color:#e8f7f3;outline:none}</style>\n\n<div class="th-host" id="host-ops"',
+    '</style>\n<style>.pk-h b{white-space:nowrap}.pk-h span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}.tcard.next{display:none!important}#mobile-theme-bar{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:6px;font-family:var(--mono)}#mobile-theme-bar[hidden]{display:none!important}#mobile-theme-bar button{appearance:none;border:1px solid rgba(73,230,245,.45);background:rgba(5,12,17,.88);color:#b9d6d3;border-radius:3px;padding:7px 9px;font:700 8px/1 var(--mono);letter-spacing:.14em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#mobile-theme-bar button:hover,#mobile-theme-bar button:focus-visible{border-color:#49e6f5;color:#e8f7f3;outline:none}</style>\n\n<div class="th-host" id="host-ops"',
     'picker header style'
   );
 
@@ -109,8 +133,26 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     '<b>NEURAL · Live Neural Ring</b><small>Real T3 projects and threads · drag · pinch · NEXT</small>',
     'neural card'
   );
-  html = replaceOnce(html, neuralCard, `${LIVE_CARD}\n   ${SYS_CARD}\n   ${neuralCard}`, 'picker card order');
+
+  html = replaceOnce(
+    html,
+    '<div class="pk-list">\n   <button class="tcard" type="button" data-theme-id="ops">',
+    `<div class="pk-list">\n   ${LIVE_CARD}\n   ${SYS_CARD}\n   <button class="tcard" type="button" data-theme-id="ops">`,
+    'picker top cards'
+  );
   html = html.replaceAll('<em>当前</em>', '<em>CURRENT</em>');
+  const cardLabels = [
+    ['<b>01 · OPS 纸面工程</b><small>纸与墨的工程图 · 调度飞轮 · 可切粒子荧光</small>', '<b>OPS · Live Dispatch</b><small>Live projects, threads and review flywheel</small>', 'ops card'],
+    ['<b>02 · SPIDER 蛛网战术</b><small>粉框作战室 · 巡检蛛 · token 账与交付飞轮</small>', '<b>SPIDER · Tactical Web</b><small>Live war-room · crawler · delivery flywheel</small>', 'spider card'],
+    ['<b>04 · FACTORY 机器人工厂</b><small>整座 3D 车间 · 12 台机器人接力 · 总工程造完就发射</small>', '<b>FACTORY · Robot Foundry</b><small>Live projects assembled by 12 robots</small>', 'factory card'],
+    ['<b>05 · NEBULA 星核蜘蛛</b><small>12 团智能体星云 · 星云蛛逐字审需求 · 过线才派单</small>', '<b>NEBULA · Nebula Crawler</b><small>Live thread review across 12 project clouds</small>', 'nebula card'],
+    ['<b>06 · FORGE 视界熔炉</b><small>黑洞吸积子 Agent 情报 · 星核投影出整机再拆解 · 逐件交付</small>', '<b>FORGE · Horizon Forge</b><small>Live projects forged from the T3 signal</small>', 'forge card'],
+    ['<b>07 · WORKS 天工开物</b><small>总控卫星派单 · 8 台机械喷射光丝 · 粒子一滴滴织出项目</small>', '<b>WORKS · Heaven Works</b><small>Live projects woven thread by thread</small>', 'works card'],
+    ['<b>08 · ION 离子回路</b><small>全屏决策电路 · 离子高速穿行 · 每个任务一种颜色</small>', '<b>ION · Ion Circuit</b><small>Live threads as decision circuits</small>', 'ion card'],
+    ['<b>09 · PARK 智造园区</b><small>微缩工业园区 · 6 座车间 = 6 条工作流 · 调度台控启停</small>', '<b>PARK · Agent Park</b><small>Six live project workshops with telemetry</small>', 'park card']
+  ];
+  for (const [search, replacement, label] of cardLabels) html = replaceOnce(html, search, replacement, label);
+
   html = replaceOnce(
     html,
     '<b>10 · HQ 智能总部</b><small>回字形总部沙盘 · 中央总经理办公室 · 点 Chief 派任务、点 HR 管人员</small>',
@@ -142,7 +184,7 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   html = replaceOnce(
     html,
     "const ORDER = ['ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';",
-    "const ORDER = ['live', 'sys', 'neural', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
+    "const ORDER = ['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
     'theme order'
   );
 
@@ -241,6 +283,37 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     'function resetView() { DRG.yaw = 0; DRG.pitch = 0; DRG.zoom = 1; PAN[0] = PAN[1] = 0; syncButtons(); }\nhost.__panBy = function (dx, dy) {\n  var s = (CV.dist * DRG.zoom) * 0.0014, yaw = CV.yaw + DRG.yaw;\n  PAN[0] += (-dx * Math.cos(yaw) - dy * Math.sin(yaw)) * s;\n  PAN[1] += (dx * Math.sin(yaw) - dy * Math.cos(yaw)) * s;\n};\nhost.__rotateBy = function (da) { DRG.yaw = clamp(DRG.yaw + da, -2.4, 2.4); };',
     'hq pan api');
 
+
+
+  function injectTheme(source, marker, adapter, label) {
+    const replacement = marker.replace('\n}', '\n' + adapter.trim() + '\n}');
+    return replaceOnce(source, marker, replacement, label);
+  }
+
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ===== 主题 02 · SPIDER 蛛网战术 ===== */',
+    opsLive, 'ops live adapter');
+  html = injectTheme(html,
+    'renderCards(); renderFeed(); renderReview(); renderRules(); renderFlow(); renderHeader();\nrequestAnimationFrame(frame);\n}\n\n/* ===== 主题 03 · NEURAL 神经星环 ===== */',
+    spiderLive, 'spider live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ===== 主题 05 · NEBULA 星核蜘蛛 ===== */',
+    factoryLive, 'factory live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 06 · FORGE 视界熔炉（原生 WebGL，不依赖 three.js） ================= */',
+    nebulaLive, 'nebula live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n\n}\n\n/* ================= 主题 07 · WORKS 天工开物（原生 WebGL + 2D，不依赖 three.js） ================= */',
+    forgeLive, 'forge live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 08 · ION 离子回路（DOM 决策卡 + 原生 WebGL 离子电路，不依赖 three.js） ================= */',
+    loomLive, 'loom live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 09 · PARK 智造园区（原生 WebGL 3D 园区 + 车间，不依赖 three.js） ================= */',
+    ionLive, 'ion live adapter');
+  html = injectTheme(html,
+    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 10 · HQ 智能总部（原生 WebGL 3D 行政总部，不依赖 three.js） ================= */',
+    parkLive, 'park live adapter');
 
   await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, html, 'utf8');

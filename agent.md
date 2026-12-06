@@ -11,11 +11,11 @@ telemetry. It builds one `linux/arm64` image and publishes it to GHCR.
 ## Non-negotiables
 
 1. **Read-only.** The board never sends messages, approves requests, answers
-   prompts, or changes T3 settings. Keep it that way.
+   prompts, or changes T3 or Beszel settings. Keep it that way.
 2. **Secrets stay outside the repo and the image.** The T3 MCP bearer token,
-   the board token, and the Telegram bot token live in
-   `~/.config/agent-display/env` (mode 600). The container only reads them from
-   its environment.
+   the board token, the Beszel API credentials, and the Telegram bot token live
+   in `~/.config/agent-display/env` (mode 600). The container only reads them
+   from its environment.
 3. **Immutable tags.** Production is
    `ghcr.io/givilamer2/agent-display:<full-40-char-sha>`. Never `latest`, never
    reuse a tag.

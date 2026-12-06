@@ -2,7 +2,7 @@
    The shell listens for `agent-series-next` and advances the enabled order. */
 (() => {
   'use strict';
-  const HOSTS = ['live', 'sys', 'neural', 'hq'];
+  const HOSTS = ['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'];
   const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 
   const go = () => window.dispatchEvent(new CustomEvent('agent-series-next'));
@@ -44,7 +44,10 @@
       const root = host && host.shadowRoot;
       if (!root) continue;
       add(root, '.hud-right', iconButton);
-      add(root, '.tools, .m-btns', () => textButton('tb'));
+      add(root, '.tools', () => textButton('tb'));
+      add(root, '.m-btns', () => textButton('tb'));
+      add(root, '.ctls', () => textButton('btn'));
+      add(root, '.btns', () => textButton('btn'));
       add(root, '.hql-actions', () => textButton('hql-btn'));
     }
   }

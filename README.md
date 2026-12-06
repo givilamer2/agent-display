@@ -1,6 +1,6 @@
 # agent-display — T3 tactical board
 
-One app: a read-only T3 Code board with four live themes. This repository is the
+One app: a read-only T3 Code board with twelve live pages. This repository is the
 standalone home of the board; it has no runtime dependencies beyond Node 22.
 
 - **Image:** `ghcr.io/givilamer2/agent-display:<full-commit-sha>`, built for
@@ -13,7 +13,9 @@ standalone home of the board; it has no runtime dependencies beyond Node 22.
   [`givilamer2/oracle-vm`](https://github.com/givilamer2/oracle-vm).
 
 The [agent-display](https://github.com/cyberdaddyleo/agent-display) shell with
-four live themes:
+twelve live pages. The LIVE page adds a **fleet** strip with the three Beszel
+VMs and the T3 laptop node. LIVE, SYS, NEURAL and HQ are the original live
+themes; the eight upstream animation themes are re-enabled and fed from T3:
 
 - **LIVE** — real T3 Code environments, projects, threads, and pending work.
 - **SYS** — real VM telemetry: CPU, memory, disk, network, load, processes, and
@@ -22,20 +24,37 @@ four live themes:
   threads, statuses, and feed data.
 - **HQ** — the original 3D headquarters office scene, with its demo HUD hidden
   and replaced by a live T3 projects/threads overlay.
+- **OPS** — paper engineering dispatch: live threads become tasks, projects
+  become workflows, and the flywheel reviews real pending work.
+- **SPIDER** — the pink tactical war-room: live project cards, thread tasks and
+  a crawler reading the current queue.
+- **FACTORY** — the 3D robot foundry: live projects are assembled as vehicles
+  and T3 threads become their sub-assemblies.
+- **NEBULA** — the star-cloud crawler: it reviews a live T3 thread word by word
+  while the 12 clusters map real projects.
+- **FORGE** — the black-hole forge: live projects collapse into jobs and T3
+  threads become forged parts and deliveries.
+- **WORKS** — heaven works: eight looms weave live project threads into a
+  model, with live delivery and silk meters.
+- **ION** — the ion circuit: live threads run through six decision stages as
+  colour-coded circuits.
+- **PARK** — the micro industrial park: six live projects drive six workshops,
+  with work orders and telemetry extrapolated from the snapshot.
 
 The board is designed to run on the T3 VM and be opened as a **Telegram Mini
-App**. Nine upstream demo themes remain hidden; LIVE, SYS, NEURAL, and HQ are in
-the picker and navigation rotation.
+App**. All twelve pages are in the picker and navigation rotation.
 
-`T` cycles `LIVE → SYS → NEURAL → HQ → LIVE`. Direct hashes are `#live`, `#sys`,
-`#neural`, and `#hq`.
+`T` cycles `LIVE → SYS → OPS → SPIDER → NEURAL → FACTORY → NEBULA → FORGE →
+WORKS → ION → PARK → HQ → LIVE`. Direct hashes are `#live`, `#sys`, `#ops`,
+`#spider`, `#neural`, `#factory`, `#nebula`, `#forge`, `#works`, `#ion`,
+`#park`, and `#hq`.
 
 ## Mobile navigation
 
 - Use the **NEXT** button at the top right to move to the next page.
 - On desktop, press **T** or use the NEXT button.
-- The four enabled pages are mobile-first; the other upstream 1920-wide demos
-  are hidden for now.
+- LIVE, SYS and HQ are mobile-first. The original 1920-wide animation boards
+  use the FIT / DESKTOP control and native panning on narrow screens.
 
 ## What LIVE shows
 
@@ -49,6 +68,7 @@ the picker and navigation rotation.
 | PRs | Per-thread pull request counts |
 | Models / runtime / branch | Thread metadata |
 | Recent messages | On tap: `t3_thread_read` for that thread |
+| Fleet | Three Beszel VMs (CPU / memory / disk / load / network / uptime) plus the T3 laptop node |
 
 The LIVE page is **read-only**. It does not send messages, approve requests, or
 change T3 settings.
@@ -71,7 +91,9 @@ change T3 settings.
 
 The original upstream **NEURAL RING** (WebGL / three.js) is kept and patched
 rather than replaced. Its simulated task engine is disabled; a read-only
-adapter feeds it `GET /api/snapshot` every 6 seconds. The right column keeps
+adapter feeds it `GET /api/snapshot` every 6 seconds. The other animation
+themes share the same snapshot bridge, `src/t3-live-core.js`, and each keeps its
+own motion while replacing names, counts, queues and statuses with T3 data. The right column keeps
 the original activity heatmap, feed, crawler panel, and pulse sparkline; their
 values come from live project/thread load and signal flow. A running session
 lights up as a pulse travels from the T3 core to the session, then onward to the
@@ -121,12 +143,14 @@ Cloudflare quick tunnel (or a named tunnel / your own domain)
       │  http://127.0.0.1:8787
       ▼
 server.mjs ──► lib/t3.mjs ──► T3 MCP 127.0.0.1:3773/mcp
+      │        └── lib/beszel.mjs ──► Beszel PocketBase API
       │                                             │
-      └── serves dist/index.html                    └── T3 environments
+      └── serves dist/index.html                    └── T3 environments + 3 monitored VMs
 ```
 
 - `server.mjs` serves the patched `agent-display` page, `/api/snapshot`,
-  `/api/thread`, and `/api/system`.
+  `/api/thread`, `/api/system`, and `/api/fleet`. `/api/snapshot` also carries
+  the cached fleet object.
 - `lib/t3.mjs` speaks MCP over HTTP with a scoped **read-only** bearer token.
 - `lib/system.mjs` samples `/proc`, `statfs`, `ps`, and user services.
 - `scripts/tunnel.mjs` starts cloudflared, records the public URL, and can set
@@ -255,6 +279,12 @@ includes it automatically on the next poll. Linking in the other direction
 | `TUNNEL_TOKEN` | Optional named Cloudflare tunnel token |
 | `PUBLIC_URL` | Required with a named tunnel, e.g. `https://board.example.com` |
 | `SNAPSHOT_TTL_MS` | Server-side snapshot cache; default `2500` |
+| `BESZEL_URL` | Beszel hub URL; default `https://ntnucampus.duckdns.org:9443` |
+| `BESZEL_EMAIL` | Beszel account email, used only by the server |
+| `BESZEL_PASSWORD` | Beszel account password, used only by the server |
+| `BESZEL_SYSTEMS` | Optional comma list of Beszel system IDs or names to show |
+| `BESZEL_REFRESH_MS` | Fleet cache TTL; default `15000` |
+| `T3_DISPLAY_LABEL` | Fleet label for the T3 node; default `T3 · LAPTOP` |
 | `T3_MCP_TOKEN_EXPIRES_AT` | Set by `init.mjs`; the refresh timer checks it |
 
 For a stable URL, create a named Cloudflare tunnel, point it at
@@ -266,6 +296,7 @@ managed by the service account.
 
 ## Security
 
+- The Beszel email/password stay in `~/.config/agent-display/env` (mode 600) and are never sent to the browser. The fleet data is behind the same board token as the rest of the API.
 - The T3 token is an OAuth session scoped to `orchestration:read` and expires after 30 days. The `agent-display-refresh.timer` runs `init.mjs --refresh` daily and replaces it when less than 7 days remain.
 - The board token is a 32-byte random value, sent in the URL path. The page
   stores it only in the browser and the API accepts it as a bearer token or an
@@ -301,6 +332,7 @@ The vendor page is not edited in place. `scripts/build.mjs` injects:
 - the LIVE/SYS picker cards; the original NEURAL and HQ cards are relabelled and re-enabled
 - the real-data adapter is inserted inside `mountNeural`
 - `src/hq-live.js` hides the HQ demo HUD and injects the live office overlay
+- the shared `src/t3-live-core.js` bridge and the per-theme live adapters
 - the Telegram WebApp script and a no-referrer meta tag
 
 `src/live-theme.html` / `src/live-theme.js` are the T3 board; `src/sys-theme.html` /
@@ -321,13 +353,15 @@ the token changed.
 
 ## Limitations
 
-- The upstream demo themes 01–10 other than patched NEURAL and the HQ office
-  scene are still present but disabled and hidden. They contain their original
-  simulated data.
+- The original animation themes (OPS, SPIDER, FACTORY, NEBULA, FORGE, WORKS,
+  ION, and PARK) keep their decorative motion. Their labels and counters are
+  driven by the T3 snapshot, and progress between polls is extrapolated.
 - LIVE, SYS, NEURAL, and the HQ data overlay are the real pages. The HQ office
   people/props are decorative animation, not real T3 agents.
 - SYS samples on demand; the first response has no CPU delta, so the page asks
   again after ~0.7s. CPU history is browser-local and resets on reload.
+- The LIVE fleet card uses Beszel's 1-minute history for the three VM charts; the
+  T3 activity curve is derived from thread update times and item counts.
 - SYS uses the board process user's view of `ps` and `systemctl --user`; it does
   not use sudo and does not read other users' service managers.
 - The LIVE theme reads at most 300 threads per environment per poll and only

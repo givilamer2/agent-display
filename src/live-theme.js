@@ -142,6 +142,142 @@ function mountLive(host, SR) {
     return box;
   }
 
+  function fmtRate(bytes) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(0) + ' KB';
+    return Math.round(n) + ' B';
+  }
+
+  function fmtUptime(seconds) {
+    const s = Math.max(0, Number(seconds) || 0);
+    const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+    if (d) return d + 'd ' + h + 'h';
+    if (h) return h + 'h ' + m + 'm';
+    return m + 'm';
+  }
+
+  function sparkSvg(values, label) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const nums = values.map(value => Number(value) || 0);
+    if (!nums.length) nums.push(0, 0);
+    const min = Math.min(...nums, 0);
+    const max = Math.max(...nums, 1);
+    const span = max - min || 1;
+    const points = nums.map((value, i) => {
+      const x = nums.length <= 1 ? 0 : i / (nums.length - 1) * 100;
+      const y = 28 - (value - min) / span * 25;
+      return [x, y];
+    });
+    const line = points.map((point, i) => (i ? 'L' : 'M') + point[0].toFixed(1) + ' ' + point[1].toFixed(1)).join(' ');
+    const area = line + ' L100 30 L0 30 Z';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'fleet-spark');
+    svg.setAttribute('viewBox', '0 0 100 30');
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', label);
+    const fill = document.createElementNS(NS, 'path');
+    fill.setAttribute('class', 'area');
+    fill.setAttribute('d', area);
+    const stroke = document.createElementNS(NS, 'path');
+    stroke.setAttribute('class', 'line');
+    stroke.setAttribute('d', line);
+    svg.append(fill, stroke);
+    return svg;
+  }
+
+  function fleetNode(node) {
+    const card = el('article', 'fleet-node');
+    const isT3 = node.kind === 't3';
+    const up = Boolean(node.up);
+    const tone = isT3 ? 'var(--cyan)' : up ? 'var(--green)' : 'var(--red)';
+    card.style.setProperty('--c', tone);
+    card.title = [node.name, node.host, node.port ? ':' + node.port : '', node.agentVersion ? 'agent v' + node.agentVersion : ''].filter(Boolean).join(' ');
+    const head = el('div', 'fleet-head');
+    const dot = el('span', 'fdot' + (up ? '' : ' off'));
+    if (!isT3) dot.style.setProperty('--c', tone);
+    head.append(dot, el('span', 'fleet-name', node.name || 'unknown'));
+    head.append(el('span', 'fleet-tag', isT3 ? 'T3 · LAPTOP' : 'BESZEL · VM'));
+    card.append(head);
+
+    const metrics = node.metrics || {};
+    const body = el('div', 'fleet-body');
+    const big = el('div', 'fleet-big');
+    const value = el('b');
+    if (isT3) {
+      value.append(document.createTextNode(fmtNum(metrics.threads)));
+      value.append(el('small', '', 'threads'));
+      big.append(value, el('span', '', 'T3 SESSIONS'));
+    } else {
+      value.append(document.createTextNode(String(Math.round(Number(metrics.cpu) || 0))));
+      value.append(el('small', '', '%'));
+      big.append(value, el('span', '', 'CPU LOAD'));
+    }
+    body.append(big);
+    const history = Array.isArray(node.history) ? node.history : [];
+    body.append(sparkSvg(isT3 ? history.map(point => point.activity) : history.map(point => point.cpu), isT3 ? 'T3 activity' : 'CPU history'));
+    card.append(body);
+
+    const meta = el('div', 'fleet-meta');
+    const pairs = isT3
+      ? [['RUN', fmtNum(metrics.running)], ['NEED', fmtNum(metrics.needs)], ['DONE', fmtNum(metrics.done)]]
+      : [['MEM', Math.round(Number(metrics.mem) || 0) + '%'], ['DISK', Math.round(Number(metrics.disk) || 0) + '%'], ['LOAD', (Number(metrics.load?.[0]) || 0).toFixed(2)]];
+    for (const [label, text] of pairs) {
+      const cell = el('span');
+      cell.append(document.createTextNode(label));
+      cell.append(el('b', '', text));
+      meta.append(cell);
+    }
+    card.append(meta);
+
+    const foot = el('div', 'fleet-foot');
+    if (isT3) {
+      foot.append(el('span', '', fmtNum(metrics.projects) + ' PROJECTS · ' + fmtNum(metrics.items) + ' ITEMS'));
+      const right = el('span', '', fmtNum(metrics.openPRs) + ' PRS');
+      if (metrics.needs) right.className = 'hot';
+      foot.append(right);
+    } else if (!up) {
+      foot.append(el('span', 'hot', 'OFFLINE'));
+      foot.append(el('span', '', node.host || ''));
+    } else {
+      foot.append(el('span', '', 'R ' + fmtRate(metrics.netIn) + '/s · S ' + fmtRate(metrics.netOut) + '/s'));
+      foot.append(el('span', '', (metrics.services ? metrics.services.total + ' SVC' : 'UP ' + fmtUptime(metrics.uptime))));
+    }
+    card.append(foot);
+    return card;
+  }
+
+  function renderFleet(d) {
+    const hostEl = $('lFleet');
+    if (!hostEl) return;
+    const fleet = d && d.fleet;
+    hostEl.replaceChildren();
+    if (!fleet) {
+      $('lFleetCount').textContent = '—';
+      $('lFleetHint').textContent = 'NO FLEET DATA';
+      hostEl.append(emptyBox('NO FLEET', 'Beszel is not configured on this board.'));
+      return;
+    }
+    const nodes = [...(Array.isArray(fleet.systems) ? fleet.systems : [])];
+    if (fleet.t3) nodes.push(fleet.t3);
+    if (!nodes.length) {
+      $('lFleetCount').textContent = '0';
+      $('lFleetHint').textContent = fleet.error ? 'BESZEL NO SIGNAL' : 'WAITING FOR BESZEL';
+      hostEl.append(emptyBox(fleet.error ? 'BESZEL NO SIGNAL' : 'NO FLEET', fleet.error || 'The Beszel API has not answered yet.'));
+      return;
+    }
+    $('lFleetCount').textContent = nodes.length + ' NODES';
+    $('lFleetHint').textContent = fleet.configured === false
+      ? 'BESZEL DISABLED'
+      : fleet.error
+        ? 'BESZEL NO SIGNAL'
+        : fleet.pending || nodes.length < 2
+          ? 'SYNCING BESZEL'
+          : 'SYNC ' + clockTime(fleet.generatedAt);
+    for (const node of nodes) hostEl.append(fleetNode(node));
+  }
+
   async function api(path) {
     const headers = { accept: 'application/json' };
     if (token) headers.authorization = 'Bearer ' + token;
@@ -415,6 +551,7 @@ function mountLive(host, SR) {
     board.classList.remove('stale');
     $('lStale').hidden = true;
     renderMetrics(data);
+    renderFleet(data);
     renderThreads(data);
     renderEnvironments(data);
     renderProjects(data);
@@ -432,6 +569,9 @@ function mountLive(host, SR) {
     $('lEnvs').replaceChildren(emptyBox('NO ACCESS', 'A valid board token is required.'));
     $('lProjects').replaceChildren(emptyBox('NO ACCESS', 'A valid board token is required.'));
     $('lFeed').replaceChildren(emptyBox('NO ACCESS', 'A valid board token is required.'));
+    $('lFleet').replaceChildren(emptyBox('NO ACCESS', 'A valid board token is required.'));
+    $('lFleetCount').textContent = '0';
+    $('lFleetHint').textContent = 'NO ACCESS';
     $('lActiveCount').textContent = '0 ACTIVE';
     $('lEnvCount').textContent = '0';
     $('lProjectCount').textContent = '0';
@@ -453,6 +593,9 @@ function mountLive(host, SR) {
     $('lEnvs').replaceChildren(emptyBox('NO SIGNAL', 'Check the T3 MCP token and server.'));
     $('lProjects').replaceChildren(emptyBox('NO SIGNAL', 'Check the T3 MCP token and server.'));
     $('lFeed').replaceChildren(emptyBox('NO SIGNAL', 'Retrying automatically.'));
+    $('lFleet').replaceChildren(emptyBox('NO SIGNAL', 'Fleet data follows T3 and Beszel.'));
+    $('lFleetCount').textContent = '0';
+    $('lFleetHint').textContent = 'NO SIGNAL';
     $('lActiveCount').textContent = '0 ACTIVE';
     $('lEnvCount').textContent = '0';
     $('lProjectCount').textContent = '0';

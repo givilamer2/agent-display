@@ -141,6 +141,41 @@ button{color:inherit}
 .metric .bar{position:absolute; left:0; right:0; bottom:0; height:2px; background:linear-gradient(90deg, var(--tone,var(--cyan)), transparent 70%); opacity:.55}
 
 .grid{display:grid; grid-template-columns:minmax(0,1.62fr) minmax(290px,.78fr); gap:12px; margin-top:12px; align-items:start}
+
+/* ---------- fleet ---------- */
+.fleet{margin-top:12px}
+.fleet-list{display:flex; overflow-x:auto; scrollbar-width:none}
+.fleet-list::-webkit-scrollbar{display:none}
+.fleet-node{
+  --c:var(--cyan); position:relative; flex:1 0 236px; min-width:0;
+  padding:10px 12px 9px; border-right:1px solid var(--line-2);
+  background:linear-gradient(150deg, rgba(10,24,34,.62), rgba(6,14,20,.3));
+}
+.fleet-node:last-child{border-right:0}
+.fleet-node::before{content:""; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--c); opacity:.72}
+.fleet-head{display:flex; align-items:center; gap:7px; min-width:0}
+.fleet-head .fdot{width:6px; height:6px; border-radius:50%; background:var(--c); box-shadow:0 0 8px var(--c); flex:none}
+.fleet-head .fdot.off{background:var(--red); box-shadow:0 0 8px rgba(255,102,117,.6)}
+.fleet-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--display); font-size:10px; font-weight:800; letter-spacing:.03em; color:var(--ink)}
+.fleet-tag{margin-left:auto; flex:none; font-size:6.5px; letter-spacing:.11em; color:var(--dim); border:1px solid var(--line-2); padding:2px 5px; border-radius:2px}
+.fleet-body{display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:9px}
+.fleet-big b{display:block; font-family:var(--display); font-weight:900; font-size:26px; line-height:1; color:var(--c); text-shadow:0 0 18px rgba(255,255,255,.08)}
+.fleet-big b small{font-family:var(--mono); font-size:9px; font-weight:600; color:var(--mute); margin-left:2px}
+.fleet-big span{display:block; margin-top:4px; font-size:7px; letter-spacing:.13em; color:var(--dim); white-space:nowrap}
+.fleet-spark{flex:none; width:82px; height:30px; overflow:visible; color:var(--c)}
+.fleet-spark .line{fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 4px currentColor)}
+.fleet-spark .area{fill:currentColor; opacity:.09}
+.fleet-meta{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-top:8px}
+.fleet-meta span{font-size:6.5px; letter-spacing:.1em; color:var(--dim); white-space:nowrap; overflow:hidden}
+.fleet-meta b{display:block; margin-top:1px; font-size:9px; font-weight:600; color:var(--ink-2); font-variant-numeric:tabular-nums}
+.fleet-foot{display:flex; justify-content:space-between; gap:8px; margin-top:6px; font-size:6.5px; letter-spacing:.05em; color:var(--dim); white-space:nowrap; overflow:hidden}
+.fleet-foot span{min-width:0; overflow:hidden; text-overflow:ellipsis}
+.fleet-foot .hot{color:var(--amber)}
+@media (max-width:700px){
+  .fleet-node{flex-basis:214px; padding:9px 10px 8px}
+  .fleet-spark{width:64px; height:25px}
+  .fleet-big b{font-size:23px}
+}
 .rail{display:grid; gap:12px; min-width:0}
 .panel{
   position:relative; border:1px solid var(--line); border-radius:5px;
@@ -405,6 +440,13 @@ button{color:inherit}
     </section>
 
     <section class="metrics" id="lMetrics" aria-label="Live metrics"></section>
+
+    <section class="panel fleet" id="lFleetPanel" aria-label="Fleet activity">
+      <div class="panel-h"><h2>FLEET</h2><span class="n" id="lFleetCount">SYNCING</span><span class="hint" id="lFleetHint">BESZEL VMS + T3</span></div>
+      <div class="fleet-list" id="lFleet">
+        <div class="empty"><span>ACQUIRING FLEET SIGNAL</span></div>
+      </div>
+    </section>
 
     <div class="grid">
       <section class="panel">
