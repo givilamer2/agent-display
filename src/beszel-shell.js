@@ -2,7 +2,7 @@
    Beszel is the first surface in the series. The frame is loaded only after
    the board shell has painted (or the first time Beszel is shown), so the
    visualiser's large inline bundle never competes with the Beszel UI on a
-   cold load. B/T/P shortcuts are relayed from the embedded page. */
+   cold load. B/T shortcuts are relayed from the embedded page. */
 (() => {
   'use strict';
 
@@ -73,7 +73,6 @@
     if (!data || data.type !== 't3-display:shortcut') return;
     if (data.key === 'b') emit('agent-series-beszel');
     else if (data.key === 't') emit('agent-series-next');
-    else if (data.key === 'p') emit('agent-series-processes');
   });
 
   window.addEventListener('agent-series-theme', sync);

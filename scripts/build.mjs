@@ -20,7 +20,6 @@ const LOOM_LIVE = path.join(ROOT, 'src/loom-live-adapter.js');
 const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
 const BESZEL_SHELL = path.join(ROOT, 'src/beszel-shell.js');
-const PROCESSES_SHELL = path.join(ROOT, 'src/processes-shell.js');
 const OUT = path.join(ROOT, 'dist/index.html');
 const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || '/beszel/').replace(/\/?$/, '/');
 
@@ -178,7 +177,7 @@ function replaceLast(source, search, replacement, label) {
 }
 
 export async function build({ vendor = VENDOR, out = OUT } = {}) {
-  const [base, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive, beszelShell, processesShell] = await Promise.all([
+  const [base, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive, beszelShell] = await Promise.all([
     readFile(vendor, 'utf8'),
     readFile(NEURAL_TEMPLATE, 'utf8'),
     readFile(NEURAL_CODE, 'utf8'),
@@ -194,8 +193,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
     readFile(FORGE_LIVE, 'utf8'),
     readFile(LOOM_LIVE, 'utf8'),
     readFile(ION_LIVE, 'utf8'),
-    readFile(BESZEL_SHELL, 'utf8'),
-    readFile(PROCESSES_SHELL, 'utf8')
+    readFile(BESZEL_SHELL, 'utf8')
   ]);
 
   let html = base;
@@ -415,7 +413,6 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(html, '</body></html>', '<script>\n' + telegramSwipes.trim() + '\n</script>\n</body></html>', 'telegram swipes');
   html = replaceOnce(html, '</body></html>', '<script>\n' + nextButton.trim() + '\n</script>\n</body></html>', 'next button');
   html = replaceOnce(html, '</body></html>', '<script>\n' + beszelShell.trim() + '\n</script>\n</body></html>', 'beszel shell');
-  html = replaceOnce(html, '</body></html>', '<script>\n' + processesShell.trim() + '\n</script>\n</body></html>', 'processes shell');
   html = replaceOnce(html, 'DRG.zoom = clamp(DRG.zoom * Math.exp(e.deltaY * 0.0012), 0.35, 1.8);', 'DRG.zoom = clamp(DRG.zoom * Math.exp(e.deltaY * 0.0012), 0.20, 1.8);', 'hq zoom range');
 
   html = replaceOnce(html,
@@ -518,44 +515,6 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
 #surface-toggle .st-dot{width:6px;height:6px;border-radius:50%;background:#38f2a0;box-shadow:0 0 8px #38f2a0}
 .sw-beszel{border:1px solid rgba(73,230,245,.3);background:linear-gradient(90deg,transparent 0 8px,rgba(73,230,245,.8) 8px 14px,transparent 14px 22px,rgba(56,242,160,.8) 22px 28px,transparent 28px 36px,rgba(255,197,92,.8) 36px 42px,transparent 42px 52px,rgba(167,139,250,.8) 52px 58px,transparent 58px),linear-gradient(145deg,#0b1820,#071017 60%,#0b1218)}
 @media (max-width:640px){#surface-toggle{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 11px;font-size:9px;letter-spacing:.1em}}
-/* T3 host process drawer. Beszel has no process view, so the local /proc
-   sample stays available as a parent overlay on every surface. */
-#processes-toggle{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #1d3b45;border-radius:999px;background:rgba(8,18,26,.92);color:#b9d6d3;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1;letter-spacing:.14em;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:.9;transition:border-color .15s,color .15s,opacity .15s}
-#processes-toggle:hover,#processes-toggle:focus-visible,#processes-toggle.open{border-color:#49e6f5;color:#e8f7f3;opacity:1;outline:none}
-#processes-toggle .pr-dot{width:6px;height:6px;border-radius:50%;background:#ffc55c;box-shadow:0 0 8px #ffc55c}
-#processes-panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom,0px));width:min(960px,calc(100vw - 32px));max-height:min(64vh,640px);z-index:95;display:flex;flex-direction:column;overflow:hidden;border:1px solid #1d3b45;border-radius:10px;background:rgba(7,13,19,.98);color:#dce9e6;font-family:var(--mono);box-shadow:0 18px 60px rgba(0,0,0,.58);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-#processes-panel[hidden]{display:none!important}
-.pr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #162b34;background:linear-gradient(180deg,rgba(12,25,32,.95),rgba(7,13,19,.95))}
-.pr-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex-wrap:wrap}
-.pr-kicker{font-size:8px;letter-spacing:.18em;color:#49e6f5}
-.pr-title b{font-family:var(--display);font-size:17px;letter-spacing:.02em;font-weight:900;color:#eef7f4}
-.pr-meta{font-size:8.5px;letter-spacing:.06em;color:#7d9298;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pr-close{appearance:none;border:1px solid #1d3b45;background:transparent;color:#7d9298;border-radius:4px;padding:5px 8px;font:700 12px/1 var(--mono);cursor:pointer}
-.pr-close:hover,.pr-close:focus-visible{color:#e8f7f3;border-color:#49e6f5;outline:none}
-.pr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#13242c;overflow:auto;min-height:0}
-.pr-col{min-width:0;background:#071017;overflow:auto}
-.pr-col h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;border-bottom:1px solid #13242c;font-size:8px;font-weight:700;letter-spacing:.16em;color:#7d9298}
-.pr-col h3 span{color:#48666c;font-weight:400;letter-spacing:.1em}
-.pr-table{display:grid}
-.pr-row{display:grid;grid-template-columns:minmax(0,1fr) 50px 54px 54px 72px;gap:7px;align-items:center;padding:6px 12px;border-bottom:1px solid rgba(19,36,44,.65);font-size:8.5px;min-width:0}
-.pr-row:last-child{border-bottom:0}
-.pr-name{color:#c3d6d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr-pid{color:#5f7d82;text-align:right;font-variant-numeric:tabular-nums}
-.pr-num{color:#87a5a3;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pr-num.hot{color:#ffc55c}
-.pr-num.crit{color:#ff6675}
-.pr-empty{padding:22px 12px;text-align:center;font-size:8px;letter-spacing:.12em;color:#48666c}
-.pr-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-top:1px solid #13242c;background:#061017;flex-wrap:wrap}
-.pr-services{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
-.pr-service{display:inline-flex;align-items:center;gap:5px;border:1px solid #1a3038;border-radius:999px;padding:3px 7px;font-size:7.5px;letter-spacing:.04em;color:#87a5a3;white-space:nowrap}
-.pr-service i{width:5px;height:5px;border-radius:50%;background:#48666c}
-.pr-service.ok{color:#9fd8c4;border-color:rgba(56,242,160,.25)}
-.pr-service.ok i{background:#38f2a0;box-shadow:0 0 6px rgba(56,242,160,.6)}
-.pr-service.bad{color:#ff9aa5;border-color:rgba(255,102,117,.28)}
-.pr-service.bad i{background:#ff6675}
-.pr-state{font-size:7.5px;letter-spacing:.1em;color:#48666c;white-space:nowrap}
-.pr-state.bad{color:#ffc55c}
-@media (max-width:760px){#processes-toggle{left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 10px;font-size:9px;letter-spacing:.08em}#processes-panel{width:calc(100vw - 20px);max-height:72vh;bottom:calc(54px + env(safe-area-inset-bottom,0px))}.pr-cols{grid-template-columns:minmax(0,1fr)}.pr-title b{font-size:15px}.pr-meta{display:none}.pr-row{grid-template-columns:minmax(0,1fr) 44px 48px 48px 64px;padding:6px 9px}}
 </style></head>`,
     'final style'
   );
