@@ -29,7 +29,7 @@ const T3_MCP_BEARER_TOKEN = process.env.T3_MCP_BEARER_TOKEN || '';
 const DIST = path.join(HERE, 'dist/index.html');
 const SNAPSHOT_TTL_MS = Number(process.env.SNAPSHOT_TTL_MS || 2500);
 const BESZEL_URL = process.env.BESZEL_URL || 'https://ntnucampus.duckdns.org:9443';
-const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || 'https://status.jiaqiz.duckdns.org/').replace(/\/?$/, '/');
+const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || '/beszel/').replace(/\/?$/, '/');
 const BESZEL_EMAIL = process.env.BESZEL_EMAIL || '';
 const BESZEL_PASSWORD = process.env.BESZEL_PASSWORD || '';
 const BESZEL_PORTAL_URL = process.env.BESZEL_PORTAL_URL || '';
@@ -75,9 +75,12 @@ async function ensureBuild() {
     log(`built ${path.relative(HERE, result.out)} (${(result.bytes / 1024).toFixed(0)} KiB)`);
   }
   html = await readFile(DIST, 'utf8');
-  // The image is built once, but the public status host can differ per
-  // deployment. Keep the iframe pointed at this environment's Beszel.
-  html = html.replaceAll('https://status.jiaqiz.duckdns.org/', BESZEL_PUBLIC_URL);
+  // The image is built once, but the Beszel route can differ per deployment.
+  // Keep the iframe pointed at this environment's hub.
+  html = html.replace(
+    /(<iframe id="beszel-frame" src=")[^"]*(")/,
+    (_, open, close) => open + BESZEL_PUBLIC_URL + close
+  );
 }
 
 function commonHeaders(extra = {}) {

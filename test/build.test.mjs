@@ -43,7 +43,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /02 · NEURAL — Neural Ring/);
     assert.match(html, /T3 LIVE CORE/);
     assert.match(html, /<div id="beszel-surface" hidden>/);
-    assert.match(html, /id="beszel-frame" src="https:\/\/status\.jiaqiz\.duckdns\.org\/"/);
+    assert.match(html, /id="beszel-frame" src="\/beszel\/"/);
     assert.match(html, /id="surface-toggle"/);
     assert.match(html, /data-theme-id="beszel"/);
     assert.match(html, /SYSTEM · BESZEL — Fleet Status/);

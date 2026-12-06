@@ -21,7 +21,7 @@ const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
 const BESZEL_SHELL = path.join(ROOT, 'src/beszel-shell.js');
 const OUT = path.join(ROOT, 'dist/index.html');
-const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || 'https://status.jiaqiz.duckdns.org/').replace(/\/?$/, '/');
+const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || '/beszel/').replace(/\/?$/, '/');
 
 const NEXT_CARD = '';
 

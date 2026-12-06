@@ -38,7 +38,7 @@ The board is designed to run on the T3 VM and be opened as a **Telegram Mini
 App**. All eight pages are in the picker and navigation rotation.
 
 The board lands on **SYSTEM · BESZEL** (the live status hub embedded from
-`status.jiaqiz.duckdns.org`). `T` cycles
+`/beszel/` on the same origin). `T` cycles
 `BESZEL → OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS → ION → HQ → BESZEL`.
 Direct hashes are `#beszel`, `#ops`, `#neural`, `#factory`, `#nebula`,
 `#forge`, `#works`, `#ion`, and `#hq`.
@@ -128,15 +128,16 @@ server.mjs ──► lib/t3.mjs ──► T3 MCP 127.0.0.1:3773/mcp
       │                                             │
       └── serves dist/index.html                    └── T3 environments + 3 monitored VMs
                  │
-                 └── iframe ──► status.jiaqiz.duckdns.org (Beszel landing)
+                 └── iframe ──► /beszel/ (Beszel landing, same origin)
 ```
 
 - `server.mjs` serves the patched `agent-display` page, `/api/snapshot`,
   `/api/thread`, `/api/system`, and `/api/fleet`. `/api/snapshot` also carries
   the cached fleet object.
-- The landing iframe keeps Beszel on its own origin. The status Caddy route
-  injects the read-only viewer identity and removes its frame restrictions for
-  the T3 host; `B`/`T` pressed inside the frame are posted to the parent shell.
+- The landing iframe serves Beszel from the same origin under `/beszel/`.
+  Caddy strips that prefix and the portal supplies the read-only viewer (or
+  the signed-in admin email); `B`/`T` pressed inside the frame are posted to
+  the parent shell.
 - `lib/t3.mjs` speaks MCP over HTTP with a scoped **read-only** bearer token.
 - `lib/system.mjs` samples `/proc`, `statfs`, `ps`, and user services.
 - `scripts/tunnel.mjs` starts cloudflared, records the public URL, and can set
@@ -266,7 +267,7 @@ includes it automatically on the next poll. Linking in the other direction
 | `PUBLIC_URL` | Required with a named tunnel, e.g. `https://board.example.com` |
 | `SNAPSHOT_TTL_MS` | Server-side snapshot cache; default `2500` |
 | `BESZEL_URL` | Beszel hub URL used by the server API client |
-| `BESZEL_PUBLIC_URL` | Beszel URL shown in the landing iframe; default `https://status.jiaqiz.duckdns.org/` |
+| `BESZEL_PUBLIC_URL` | Beszel URL shown in the landing iframe; default `/beszel/` |
 | `BESZEL_PORTAL_URL` | Optional unified-SSO login URL, e.g. `https://jiaqiz.duckdns.org/login` |
 | `BESZEL_PORTAL_PASSWORD` | Optional portal password; defaults to `BESZEL_PASSWORD` |
 | `BESZEL_EMAIL` | Beszel account email, used only by the server |
