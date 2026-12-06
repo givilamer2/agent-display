@@ -52,6 +52,10 @@ Direct hashes are `#beszel`, `#ops`, `#neural`, `#factory`, `#nebula`,
   **T3 BOARD · T** while Beszel is visible.
 - The theme picker also lists **SYSTEM · BESZEL**, so the landing page is part
   of the normal cycle.
+- **PROCESSES · P** opens the board-host process drawer. Beszel itself has no
+  process-list API, so the drawer uses the board's `/api/system` sample of
+  `/proc`, `ps` and user services. It covers the local board host, not the
+  remote Beszel VMs.
 - HQ is mobile-first. The original 1920-wide animation boards scale for narrow
   screens; OPS also has a FIT / DESKTOP control with native panning.
 
@@ -136,8 +140,11 @@ server.mjs ──► lib/t3.mjs ──► T3 MCP 127.0.0.1:3773/mcp
   the cached fleet object.
 - The landing iframe serves Beszel from the same origin under `/beszel/`.
   Caddy strips that prefix and the portal supplies the read-only viewer (or
-  the signed-in admin email); `B`/`T` pressed inside the frame are posted to
-  the parent shell.
+  the signed-in admin email); `B`/`T`/`P` pressed inside the frame are posted
+  to the parent shell.
+- The Beszel frame loads only after the board shell paints. T3 MCP snapshots
+  start only when a visualiser surface is shown and pause on the Beszel
+  landing, so the two apps no longer compete on a cold load.
 - `lib/t3.mjs` speaks MCP over HTTP with a scoped **read-only** bearer token.
 - `lib/system.mjs` samples `/proc`, `statfs`, `ps`, and user services.
 - `scripts/tunnel.mjs` starts cloudflared, records the public URL, and can set
