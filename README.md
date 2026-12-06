@@ -1,4 +1,4 @@
-# agent-display — T3 tactical board
+# t3-display — T3 tactical board
 
 One app: a read-only T3 Code board with eight live pages. This repository is the
 standalone home of the board; it has no runtime dependencies beyond Node 22.
@@ -62,6 +62,20 @@ Direct hashes are `#ops`, `#neural`, `#factory`, `#nebula`, `#forge`, `#works`,
 | Crawler | The patrol probe scans real clusters; scan, thread, running, and needs-you counts |
 | Needs you | Pending requests and waiting threads (crawler row) |
 | Hover/tap detail | Real title, status, project, linked nodes, and progress |
+
+## Live activity feed
+
+The board reads recent **activity**, not just thread titles. For up to six
+active threads it fetches `t3_thread_read` in `activity` mode and includes
+reasoning steps, commands and their first output line, file changes, tool
+calls, errors, replies, briefs and todo lists in `GET /api/snapshot`.
+
+The read is incremental: each thread keeps an `afterPosition` cursor and a
+short cache, so a refresh only asks for new items. The first snapshot takes
+about a second; cached snapshots are served in milliseconds. The code,
+terminal, event-stream and crawler panels across the animation themes render
+those real lines instead of the upstream sample scripts. OPS is forced as the
+first surface on every load; the picker and NEXT still switch pages.
 
 The original upstream **NEURAL RING** (WebGL / three.js) is kept and patched
 rather than replaced. Its simulated task engine is disabled; a read-only

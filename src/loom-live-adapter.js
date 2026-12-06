@@ -29,6 +29,24 @@
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   };
 
+  let liveEvents = [];
+  let liveCode = [];
+  let liveEventIx = 0;
+  let liveCodeIx = 0;
+  let liveSeeded = false;
+  const baseLog = log;
+  const basePush = cPush;
+  log = function(agent, verb, text) {
+    if (!liveEvents.length) return baseLog(agent, verb, text);
+    const event = liveEvents[(liveEventIx++) % liveEvents.length];
+    const idx = Number.isInteger(agent) && agent >= 0 ? agent : 0;
+    return baseLog(idx, event.kind, event.text);
+  };
+  cPush = function(src) {
+    if (!liveCode.length) return basePush(src);
+    return basePush(liveCode[(liveCodeIx++) % liveCode.length]);
+  };
+
   function buildJobs(state) {
     const projects = state.projects.slice(0, 6);
     if (!projects.length) return false;
@@ -72,6 +90,26 @@
   function apply(state) {
     if (!state || !state.ready) return;
     live = state;
+    liveEvents = bridge.eventFeed ? bridge.eventFeed(state.events || [], 48) : [];
+    liveCode = bridge.eventLines ? bridge.eventLines(state.events || [], 160) : [];
+    if (liveEvents.length) {
+      AGENTS.forEach((agent, i) => {
+        const own = liveEvents.filter((_, k) => k % AGENTS.length === i).map(event => event.text).slice(0, 6);
+        agent.beat = own.length ? own : ['idle · no recent activity'];
+        if (SW[i]) SW[i].lastBeat = agent.beat[0];
+      });
+    }
+    if (!liveSeeded && liveEvents.length && liveCode.length) {
+      liveSeeded = true;
+      LOG.length = 0;
+      CODE.q.length = 0;
+      CODE.lines.length = 0;
+      CODE.n = 0;
+      CODE.cur = null;
+      codeBox.innerHTML = '';
+      for (let i = 0; i < 6; i++) log(0, '', '');
+      for (let i = 0; i < 6; i++) cPush();
+    }
     TEL.deliv = state.doneCount;
     TEL.silk = state.units / 1000;
     TEL.knots = state.units + state.runs * 37;
@@ -113,6 +151,8 @@
     text(mobile, 'T3 LIVE · real projects and threads');
     const meta = SR.querySelector('#delivMeta');
     if (meta) text(meta, `${fmt(state.doneCount)} TOTAL`);
+    const codeMeta = SR.querySelector('#codeMeta');
+    if (codeMeta) text(codeMeta, `${(state.commands || []).length} CMD · ${(state.thoughts || []).length} THINK`);
   }
 
   bridge.subscribe(apply);

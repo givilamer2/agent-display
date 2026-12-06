@@ -8,7 +8,9 @@
   let live = null;
   let liveTasks = [];
   let liveAgents = [];
+  let activitySig = '';
   const baseRenderStats = renderStats;
+  const baseHudTick = hudTick;
   const header = SR.querySelector('.top .title p');
   const agentRoles = agents.map(agent => agent.name);
 
@@ -44,6 +46,16 @@
     const agentHead = SR.querySelectorAll('.panel .ph h2')[3];
     if (agentHead) setText(agentHead, 'LIVE AGENTS / DISPATCH');
   }
+
+  hudTick = function() {
+    if (!live) return baseHudTick();
+    const cfl = $('#cfl');
+    if (cfl) cfl.textContent = String((live.events || []).length);
+    const st = $('#cflst');
+    if (st) { st.textContent = 'LIVE'; st.className = ''; }
+    const step = $('#stepN');
+    if (step) step.textContent = 'event ' + String((live.events || []).length);
+  };
 
   function apply(state) {
     if (!state || !state.ready) return;
@@ -109,6 +121,21 @@
       });
     });
 
+    if (state.codeSets && state.codeSets.length) {
+      const sig = (state.events || []).slice(0, 8).map(event => event.position).join(':');
+      if (sig !== activitySig) {
+        activitySig = sig;
+        CONFIG.codeSets.length = 0;
+        CONFIG.codeSets.push(...state.codeSets);
+        codeOrder = [];
+        codeIdx = -1;
+        nextCodeSet();
+      }
+    }
+    const cfl = $('#cfl');
+    if (cfl) cfl.textContent = String((state.events || []).length);
+    const cflst = $('#cflst');
+    if (cflst) cflst.textContent = 'LIVE';
     decorate();
     renderAll();
   }

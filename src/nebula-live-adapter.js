@@ -22,6 +22,26 @@
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   };
 
+  let liveEvents = [];
+  let liveEventIx = 0;
+  let liveSeeded = false;
+  let liveLines = [];
+  const baseLog = log;
+  const baseRenderCode = renderCode;
+  log = function(verb, text) {
+    if (!liveEvents.length) return baseLog(verb, text);
+    const event = liveEvents[(liveEventIx++) % liveEvents.length];
+    return baseLog(event.kind, event.text);
+  };
+  renderCode = function() {
+    if (!liveLines.length) return baseRenderCode();
+    const el = $('#code');
+    if (!el) return;
+    const rows = liveLines.slice(-10);
+    const html = rows.map((line, i) => `<li class="${i === rows.length - 1 ? 'hl' : ''}">${esc(line)}</li>`).join('');
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  };
+
   function nameProjects(state) {
     const projects = state.projects.length ? state.projects : [{ id: 't3', title: 'T3', _color: '#f4f7ff', _active: 0, _progress: 0 }];
     for (let i = 1; i <= 12; i++) {
@@ -70,6 +90,15 @@
     if (!state || !state.ready) return;
     live = state;
     liveThreads = state.deck.length ? state.deck : state.recent;
+    liveEvents = bridge.eventFeed ? bridge.eventFeed(state.events || [], 48) : [];
+    liveLines = Array.isArray(state.activityLines) ? state.activityLines : [];
+    const codeMeta = $('#codeMeta');
+    if (codeMeta) text(codeMeta, `${(state.commands || []).length} CMD · ${(state.thoughts || []).length} THINK`);
+    if (!liveSeeded && liveEvents.length) {
+      liveSeeded = true;
+      logs.length = 0;
+      for (let i = 0; i < 8; i++) log('', '');
+    }
     shipped = state.doneCount;
     wordsToday = state.units;
     fixesToday = state.needs + state.waitingCount;

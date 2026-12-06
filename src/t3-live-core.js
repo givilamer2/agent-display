@@ -82,6 +82,67 @@
     const st = STATUS[thread && thread.status] || STATUS.idle;
     return { label: st.label, color: st.color, progress: st.progress };
   };
+
+  const eventDetails = event => {
+    const lines = [event.codeLine || `- ${clip(event.title, 120)}`];
+    if (event.detail && ['command_execution', 'file_change', 'error'].includes(event.type)) {
+      lines.push('  ' + clip(event.detail, 180));
+    }
+    return lines;
+  };
+
+  const cycleTo = (items, count) => {
+    if (!items.length) return [];
+    const out = [];
+    for (let i = 0; i < count; i++) out.push(items[i % items.length]);
+    return out;
+  };
+
+  const eventLines = (events, count = 80) => {
+    const lines = [];
+    for (const event of events.slice().reverse()) lines.push(...eventDetails(event));
+    return cycleTo(lines, count);
+  };
+
+  const eventCodeSets = (events, maxSets = 4) => {
+    const groups = new Map();
+    for (const event of events) {
+      const key = event.threadId || event.threadTitle || 't3';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(event);
+    }
+    const sets = [];
+    let i = 0;
+    for (const [key, rows] of groups) {
+      const lines = [];
+      for (const event of rows.slice().reverse()) lines.push(...eventDetails(event));
+      if (!lines.length) continue;
+      const thread = rows[0];
+      sets.push({
+        file: clip(thread.threadTitle || key, 30),
+        agent: i % 12,
+        start: 1,
+        lines: cycleTo(lines, 10)
+      });
+      i++;
+      if (sets.length >= maxSets) break;
+    }
+    return sets;
+  };
+
+  const eventFeed = (events, limit = 40) => {
+    const rows = events.slice(0, limit).map(event => ({
+      kind: event.kind || 'EVENT',
+      tone: event.tone || 'note',
+      text: `${clip(event.threadTitle || event.threadId, 40)} · ${clip(event.textShort || event.title, 120)}`,
+      threadTitle: event.threadTitle,
+      projectTitle: event.projectTitle,
+      at: event.at,
+      type: event.type
+    }));
+    return rows;
+  };
+
   const modelOf = model => {
     let s = String(model || 'unknown').replace(/_/g, ' ');
     const slash = s.lastIndexOf('/');
@@ -115,6 +176,9 @@
     featuredProject: null,
     pulse: [],
     activity: [],
+    events: [],
+    commands: [],
+    thoughts: [],
     signal: 'SYNCING',
     sync: '--:--',
     fleet: null,
@@ -148,6 +212,17 @@
     const environments = Array.isArray(raw.environments) ? raw.environments : [];
     const projects = Array.isArray(raw.projects) ? raw.projects : [];
     const threads = Array.isArray(raw.threads) ? raw.threads : [];
+    const rawEvents = Array.isArray(raw.activities) ? raw.activities : [];
+    const events = rawEvents
+      .map((event, index) => Object.assign({}, event, {
+        _index: index,
+        _color: colorOf(event.threadId || event.threadTitle),
+        _thread: clip(event.threadTitle || 'Untitled thread', 34),
+        _project: event.projectTitle || 'No project'
+      }))
+      .sort((a, b) => (Date.parse(b.at || 0) || 0) - (Date.parse(a.at || 0) || 0));
+    const commands = events.filter(event => event.type === 'command_execution');
+    const thoughts = events.filter(event => event.type === 'reasoning');
     const projectMap = new Map(projects.map(project => [project.id, project]));
 
     const rows = threads.map((thread, index) => {
@@ -310,6 +385,11 @@
       featuredProject: featureProject,
       pulse,
       activity,
+      events,
+      commands,
+      thoughts,
+      activityLines: eventLines(events, 100),
+      codeSets: eventCodeSets(events, 4),
       signal: 'LIVE',
       sync: clock(new Date()),
       fleet: raw.fleet || null,
@@ -362,7 +442,10 @@
     fmt,
     fmtCompact,
     ago,
-    clock
+    clock,
+    eventLines,
+    eventCodeSets,
+    eventFeed
   };
 
   load();

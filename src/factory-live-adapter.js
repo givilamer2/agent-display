@@ -26,6 +26,43 @@
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   };
 
+  let liveEvents = [];
+  let liveEventIx = 0;
+  let liveSeeded = false;
+  const baseLog = log;
+  const baseExec = pushExec;
+  log = function(agent, verb, text, kind) {
+    if (!liveEvents.length) return baseLog(agent, verb, text, kind);
+    const event = liveEvents[(liveEventIx++) % liveEvents.length];
+    const idx = Number.isInteger(agent) && agent >= 0 ? agent : 0;
+    const tone = event.tone === 'bad' ? 'bad' : event.tone === 'deliver' ? 'ship' : event.tone === 'run' ? 'fire' : '';
+    return baseLog(idx, event.kind, event.text, tone);
+  };
+  pushExec = function(agent, fn, arg, res) {
+    if (!liveEvents.length) return baseExec(agent, fn, arg, res);
+    const event = liveEvents[(liveEventIx++) % liveEvents.length];
+    const idx = Number.isInteger(agent) && agent >= 0 ? agent : 0;
+    const tone = event.tone === 'bad' ? 'er' : event.tone === 'deliver' ? 'ok' : event.tone === 'run' ? 'lw' : 'ms';
+    return baseExec(idx, event.kind, event.text, tone);
+  };
+
+  const baseRenderTerm = renderTerm;
+  renderTerm = function() {
+    if (!liveEvents.length) return baseRenderTerm();
+    execDirty = false;
+    const rows = liveEvents.slice(0, 13).map((event, i) => {
+      const agent = AG[i % Math.max(1, AG.length)];
+      const tone = event.tone === 'bad' ? '<span class="er"> ✗ ERR</span>'
+        : event.tone === 'deliver' ? '<span class="ok"> ✓ OK</span>'
+        : event.tone === 'run' ? '<span class="lw"> ▲ GO</span>'
+        : '<span class="ok"> ok</span>';
+      return `<li><span class="ln">${String(liveEvents.length - i).padStart(3, '0')}</span><span class="tm">${event.at ? hms(new Date(event.at)) : hms()}</span><span class="ag" style="color:${agent.col}">${agent.k.toLowerCase()}</span>.<span class="fn">${esc(event.kind)}</span>(<span class="sx">"${esc(short(event.text, 92))}"</span>)${tone}</li>`;
+    });
+    termEl.innerHTML = rows.join('') + '<li class="cur">&gt; </li>';
+    const meta = $('#execMeta');
+    if (meta) meta.textContent = `${liveEvents.length} events · ${live ? live.active.length : 0} active`;
+  };
+
   function setHeaders(state) {
     if (sub2) {
       const first = sub2.firstChild;
@@ -36,6 +73,8 @@
     text(mobile, 'T3 LIVE · real projects and threads');
     const kpi = SR.querySelector('#kpiMeta');
     if (kpi) text(kpi, `${state.sync} · T3 LIVE`);
+    const execMeta = SR.querySelector('#execMeta');
+    if (execMeta) text(execMeta, `${(state.commands || []).length} cmds · ${(state.thoughts || []).length} thoughts`);
   }
 
   function buildProjects(state) {
@@ -62,6 +101,19 @@
   function apply(state) {
     if (!state || !state.ready) return;
     live = state;
+    AG.forEach(agent => {
+      agent.outs = Math.round(state.doneCount / Math.max(1, AG.length));
+      agent.tok = Math.round(state.units / Math.max(1, AG.length));
+    });
+    liveEvents = bridge.eventFeed ? bridge.eventFeed(state.events || [], 48) : [];
+    execDirty = true;
+    if (!liveSeeded && liveEvents.length) {
+      liveSeeded = true;
+      feed.length = 0;
+      execLines.length = 0;
+      for (let i = 0; i < 6; i++) log(0, '', '', '');
+      for (let i = 0; i < 6; i++) pushExec(0, '', '', '');
+    }
     buildProjects(state);
     total = state.doneCount;
     passN = state.doneCount;

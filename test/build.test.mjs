@@ -27,14 +27,17 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /const ENABLED = new Set\(ORDER\);/);
     assert.doesNotMatch(html, /host-live|host-sys|tpl-live|tpl-sys|mountLive|mountSys/);
     assert.match(html, /if \(!THEMES\[id\] \|\| !ENABLED\.has\(id\)\) id = 'ops';/);
-    assert.match(html, /const startTheme = start === 'neural-live' \? 'neural' : start;/);
-    assert.match(html, /show\(THEMES\[startTheme\] \? startTheme : 'ops'\);/);
+    assert.match(html, /show\('ops'\);/);
 
     assert.match(html, /agent-series-next/);
     assert.match(html, /data-series-next/);
     assert.match(html, /NEXT TO CHANGE PAGES/);
     assert.doesNotMatch(html, /doubleTapBlocked|lastTap/);
-    assert.match(html, /AGENT DISPLAY/);
+    assert.match(html, /<title>t3-display<\/title>/);
+    assert.match(html, /<b id="pkT">t3-display<\/b>/);
+    assert.match(html, /show\('ops'\);/);
+    assert.match(html, /\.agents\{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+    assert.match(html, /eventFeed/);
 
     assert.match(html, /02 · NEURAL — Neural Ring/);
     assert.match(html, /T3 LIVE CORE/);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { McpClient, getSnapshot, getThreadDetail } from '../lib/t3.mjs';
 
-function fakeClient({ threads = [], projects = [], pending = {}, queues = {}, detail = null } = {}) {
+function fakeClient({ threads = [], projects = [], pending = {}, queues = {}, detail = null, activity = {} } = {}) {
   return {
     async callTool(name, args = {}) {
       if (name === 't3_environment_read') {
@@ -27,7 +27,16 @@ function fakeClient({ threads = [], projects = [], pending = {}, queues = {}, de
         return { items: queues[args.threadId] || [] };
       }
       if (name === 't3_thread_read') {
-        return detail;
+        if (detail) return detail;
+        const thread = threads.find(item => item.threadId === args.threadId) || {};
+        return {
+          thread: {
+            ...thread,
+            pendingRequestCount: (pending[args.threadId] || []).length,
+            queuedMessages: (queues[args.threadId] || []).length
+          },
+          items: activity[args.threadId] || []
+        };
       }
       throw new Error(`unexpected tool ${name}`);
     }
@@ -61,7 +70,13 @@ test('getSnapshot maps projects, threads, pending requests, and PRs', async () =
     threads,
     projects,
     pending: { 't-run': ['req-1', 'req-2'] },
-    queues: { 't-run': [{ text: 'queued' }] }
+    queues: { 't-run': [{ text: 'queued' }] },
+    activity: {
+      't-run': [
+        { position: 10, type: 'reasoning', text: 'Inspect the failing build and narrow the fix.', status: 'completed', updatedAt: '2026-01-02T03:04:06.000Z' },
+        { position: 11, type: 'command_execution', text: '$ npm test\n1 test failed', status: 'completed', updatedAt: '2026-01-02T03:04:07.000Z' }
+      ]
+    }
   });
 
   const snapshot = await getSnapshot({ client, includeLinked: false });
@@ -78,6 +93,9 @@ test('getSnapshot maps projects, threads, pending requests, and PRs', async () =
   assert.equal(running.projectTitle, 'Project One');
   assert.equal(running.pendingRequestCount, 2);
   assert.equal(running.queuedMessages, 1);
+  assert.equal(snapshot.activities.length, 2);
+  assert.equal(snapshot.activities[0].kind, 'RUN');
+  assert.equal(snapshot.activities[1].kind, 'THINK');
 
   const one = snapshot.projects.find(project => project.id === 'p-1');
   assert.equal(one.threadCount, 2);

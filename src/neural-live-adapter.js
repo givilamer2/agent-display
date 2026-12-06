@@ -239,6 +239,23 @@ function liveApply(snapshot) {
       kind: st.label === 'FAILED' ? 'bad' : st.label === 'DONE' ? 'ship' : ''
     });
   }
+  const activityEvents = Array.isArray(snapshot.activities) ? snapshot.activities : [];
+  if (activityEvents.length) {
+    feed.length = 0;
+    for (const event of activityEvents.slice(0, 12)) {
+      const a = liveSlots.has(event.threadId) ? liveSlots.get(event.threadId) : 0;
+      const st = liveStatus({ status: a ? 'running' : 'idle' });
+      feed.push({
+        t: hms(new Date(event.at || Date.now())),
+        a,
+        k: a ? AG[a].k : String(event.threadId || '').slice(0, 4).toUpperCase(),
+        col: a ? AG[a].col : '#a6f1ff',
+        verb: event.kind || 'EVENT',
+        text: liveClip(event.textShort || event.title || '', 64),
+        kind: event.tone === 'bad' ? 'bad' : event.tone === 'deliver' ? 'ship' : ''
+      });
+    }
+  }
   const mapped = recent.find(thread => liveSlots.has(thread.threadId));
   const latest = mapped
     ? feed.find(entry => entry.a === liveSlots.get(mapped.threadId))

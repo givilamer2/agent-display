@@ -1,9 +1,9 @@
 {
-  "name": "agent-display",
+  "name": "t3-display",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "T3 tactical board: the agent-display UI backed by live T3 MCP data, sized for a Telegram Mini App.",
+  "description": "t3-display: the T3 tactical board backed by live T3 MCP data, sized for a Telegram Mini App.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node server.mjs",

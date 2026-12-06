@@ -139,7 +139,16 @@ const POLISH = [
   ['{ k: "CODE", zh: "Execute" }', '{ k: "CODE", zh: "Execution" }'],
   ['>WORKSPACE<i>Execute code</i>', '>WORKSPACE<i>RUNTIME</i>'],
   ['ADVECTION / PARTICLE SOLVER<i>Particle solver</i>', 'ADVECTION / PARTICLE SOLVER<i>VECTOR FIELD</i>'],
-  ['STABILITY CHECK · Stability', 'STABILITY CHECK · CFL'],
+  ['<h1>AGENT OPS / ', '<h1>t3-display / '],
+  ['STABILITY CHECK · Stability', 'T3 EVENT RATE · LIVE'],
+  ['STABILITY CHECK · CFL', 'T3 EVENT RATE · LIVE'],
+  ['CFL = |u|·Δt/Δx = ', 'events observed = '],
+  ['.agents li{display:grid;grid-template-columns:1.7em 2.3em minmax(0,1fr);gap:6px;align-items:center;font-size:9.5px;min-width:0}', '.agents li{display:grid;grid-template-columns:1.7em minmax(0,1fr);grid-template-rows:auto auto;column-gap:6px;row-gap:2px;align-content:center;font-size:9.5px;min-width:0}'],
+  ['.agents .r{font-family:var(--cjk)}', '.agents .r{font-family:var(--cjk);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'],
+  ['.agents .b{display:grid;gap:2px;min-width:0}', '.agents .b{grid-column:1/-1;display:grid;gap:1px;min-width:0}'],
+  ['.agents{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,minmax(0,1fr));grid-auto-flow:column;column-gap:16px}', '.agents{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));grid-auto-flow:row;column-gap:10px;row-gap:2px}'],
+  ['.agents .b b{display:block;height:5px;background:var(--hair2);position:relative;overflow:hidden}', '.agents .b b{display:block;height:3px;background:var(--hair2);position:relative;overflow:hidden}'],
+  ['.agents .b small{font-size:7.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}', '.agents .b small{font-size:7px;line-height:9px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.04em}'],
   ['DEVELOPED BY @赛博老爸', 'DEVELOPED BY @CYBERDAD'],
   ['>Change Theme<', '>THEMES<'],
   ['>Particle<', '>GLOW<'],
@@ -238,7 +247,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
 <meta name="theme-color" content="#04070a">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>`, 'head');
 
-  html = replaceOnce(html, '<title>Agent 战术大屏</title>', '<title>T3 · Tactical Board</title>', 'title');
+  html = replaceOnce(html, '<title>Agent 战术大屏</title>', '<title>t3-display</title>', 'title');
   html = html.replaceAll('示例数据 · 本地模拟 · 未接模型', 'T3 LIVE · READ-ONLY');
   html = html.replaceAll('示例数据 · 模拟运行', 'T3 LIVE · REAL SIGNAL');
   html = html.replaceAll(' · 示例数据', ' · T3 LIVE');
@@ -255,7 +264,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(
     html,
     '<b id="pkT">AGENT 战术大屏</b><span>THEME SERIES · 主题</span>',
-    '<b id="pkT">AGENT DISPLAY</b><span>THEME SERIES</span>',
+    '<b id="pkT">t3-display</b><span>THEME SERIES</span>',
     'picker heading'
   );
   html = replaceOnce(
@@ -309,7 +318,12 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
     "try { if (!/tgWebAppData=/.test(location.hash) && location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) { /* 预览环境可能不让改地址 */ }",
     'telegram hash'
   );
-  html = replaceOnce(html, "show(THEMES[start] ? start : 'spider');", "const startTheme = start === 'neural-live' ? 'neural' : start;\n  show(THEMES[startTheme] ? startTheme : 'ops');", 'default theme');
+  html = replaceOnce(
+    html,
+    "let start = location.hash.slice(1);\n  if (!THEMES[start]) { try { start = localStorage.getItem(KEY) || ''; } catch (e) { start = ''; } }\n  show(THEMES[start] ? start : 'spider');",
+    "show('ops');",
+    'default theme'
+  );
 
   html = replaceOnce(
     html,
