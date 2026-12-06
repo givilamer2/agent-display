@@ -19,7 +19,9 @@ const FORGE_LIVE = path.join(ROOT, 'src/forge-live-adapter.js');
 const LOOM_LIVE = path.join(ROOT, 'src/loom-live-adapter.js');
 const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
+const BESZEL_SHELL = path.join(ROOT, 'src/beszel-shell.js');
 const OUT = path.join(ROOT, 'dist/index.html');
+const BESZEL_PUBLIC_URL = (process.env.BESZEL_PUBLIC_URL || 'https://status.jiaqiz.duckdns.org/').replace(/\/?$/, '/');
 
 const NEXT_CARD = '';
 
@@ -175,7 +177,7 @@ function replaceLast(source, search, replacement, label) {
 }
 
 export async function build({ vendor = VENDOR, out = OUT } = {}) {
-  const [base, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive] = await Promise.all([
+  const [base, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive, beszelShell] = await Promise.all([
     readFile(vendor, 'utf8'),
     readFile(NEURAL_TEMPLATE, 'utf8'),
     readFile(NEURAL_CODE, 'utf8'),
@@ -190,7 +192,8 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
     readFile(NEBULA_LIVE, 'utf8'),
     readFile(FORGE_LIVE, 'utf8'),
     readFile(LOOM_LIVE, 'utf8'),
-    readFile(ION_LIVE, 'utf8')
+    readFile(ION_LIVE, 'utf8'),
+    readFile(BESZEL_SHELL, 'utf8')
   ]);
 
   let html = base;
@@ -305,14 +308,56 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
 
   html = html.replaceAll('<div class="tcard next" aria-disabled="true"><span class="sw sw-next" aria-hidden="true"></span><span class="tn"><b>NEXT · More pages</b><small>Series placeholder</small></span></div>', '');
 
+  // Beszel is the landing surface. It stays on its own origin, so the status
+  // proxy can keep supplying the read-only viewer identity and the hub keeps
+  // its own navigation, charts and history. The shell only toggles it.
+  html = replaceOnce(
+    html,
+    '<div class="th-host" id="host-ops" hidden></div>',
+    `<div id="beszel-surface" hidden>
+  <div id="beszel-boot" role="status"><i aria-hidden="true"></i><span>CONNECTING TO BESZEL</span></div>
+  <iframe id="beszel-frame" src="${BESZEL_PUBLIC_URL}" title="Beszel system status" loading="eager" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
+</div>
+<button id="surface-toggle" type="button" aria-label="Switch surface"><span class="st-dot" aria-hidden="true"></span><span class="st-label">T3 BOARD · T</span></button>
+<div class="th-host" id="host-ops" hidden></div>`,
+    'beszel surface'
+  );
+
+  html = replaceOnce(
+    html,
+    '<div class="pk-list">',
+    '<div class="pk-list">\n   <button class="tcard" type="button" data-theme-id="beszel"><span class="sw sw-beszel" aria-hidden="true"></span><span class="tn"><b>SYSTEM · BESZEL — Fleet Status</b><small>Live VM health · landing surface · read-only</small></span><em>CURRENT</em></button>',
+    'beszel card'
+  );
+
   html = replaceOnce(
     html,
     "const ORDER = ['ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';",
-    "const ORDER = ['ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
+    "const ORDER = ['beszel', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
     'theme order'
   );
 
-  html = replaceOnce(html, "if (!THEMES[id]) id = 'spider';", "if (id === 'neural-live') id = 'neural';\n  if (!THEMES[id] || !ENABLED.has(id)) id = 'ops';", 'fallback');
+  const beszelBranch = `if (id === 'neural-live') id = 'neural';
+  if (id === 'beszel') {
+    ORDER.forEach(k => { const t = THEMES[k]; if (t) { const h = document.getElementById(t.host); if (h) h.hidden = true; } });
+    const surf = document.getElementById('beszel-surface'); if (surf) surf.hidden = false;
+    cur = id;
+    document.documentElement.dataset['series'] = id;
+    window.dispatchEvent(new CustomEvent('agent-series-theme', { detail: id }));
+    document.querySelectorAll('.tcard[data-theme-id]').forEach(b => b.setAttribute('aria-current', String(b.dataset.themeId === id)));
+    try { localStorage.setItem(KEY, id); } catch (e) { /* no storage */ }
+    try { if (!/tgWebAppData=/.test(location.hash) && location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) { /* preview */ }
+    return;
+  }
+  if (!THEMES[id] || !ENABLED.has(id)) id = 'ops';`;
+  html = replaceOnce(html, "if (!THEMES[id]) id = 'spider';", beszelBranch, 'fallback');
+
+  html = replaceOnce(
+    html,
+    'ORDER.forEach(k => { document.getElementById(THEMES[k].host).hidden = k !== id; });',
+    "const surf = document.getElementById('beszel-surface'); if (surf) surf.hidden = true;\n    ORDER.forEach(k => { const t = THEMES[k]; if (t) { const h = document.getElementById(t.host); if (h) h.hidden = k !== id; } });",
+    'hide beszel surface'
+  );
 
   // Telegram appends #tgWebAppData=... to Mini App URLs. Do not overwrite it
   // with the theme id; the theme is still stored in localStorage.
@@ -325,7 +370,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(
     html,
     "let start = location.hash.slice(1);\n  if (!THEMES[start]) { try { start = localStorage.getItem(KEY) || ''; } catch (e) { start = ''; } }\n  show(THEMES[start] ? start : 'spider');",
-    "show('ops');",
+    "let start = location.hash.slice(1);\n  if (start === 'neural-live') start = 'neural';\n  if (!ORDER.includes(start)) start = 'beszel';\n  show(start);",
     'default theme'
   );
 
@@ -339,14 +384,21 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(
     html,
     "  document.addEventListener('keydown', e => {",
-    "  window.addEventListener('agent-series-next', () => show(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]));\n  document.addEventListener('keydown', e => {",
+    "  window.addEventListener('agent-series-next', () => show(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]));\n  window.addEventListener('agent-series-beszel', () => show('beszel'));\n  document.addEventListener('keydown', e => {",
     'next event'
   );
 
   html = replaceOnce(
     html,
+    "    if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(tag)) {\n      show(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]);\n    }",
+    "    if ((e.key === 'b' || e.key === 'B') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(tag)) {\n      show('beszel');\n      return;\n    }\n    if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(tag)) {\n      show(ORDER[(ORDER.indexOf(cur) + 1) % ORDER.length]);\n    }",
+    'beszel shortcut'
+  );
+
+  html = replaceOnce(
+    html,
     "  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (THEMES[h] && h !== cur) show(h); });",
-    "  window.addEventListener('hashchange', () => { let h = location.hash.slice(1); if (h === 'neural-live') h = 'neural'; if (THEMES[h] && h !== cur) show(h); });",
+    "  window.addEventListener('hashchange', () => { let h = location.hash.slice(1); if (h === 'neural-live') h = 'neural'; if (ORDER.includes(h) && h !== cur) show(h); });",
     'mobile swipe'
   );
 
@@ -360,6 +412,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(html, '</body></html>', '<script>\n' + hqLive.trim() + '\n</script>\n</body></html>', 'hq live');
   html = replaceOnce(html, '</body></html>', '<script>\n' + telegramSwipes.trim() + '\n</script>\n</body></html>', 'telegram swipes');
   html = replaceOnce(html, '</body></html>', '<script>\n' + nextButton.trim() + '\n</script>\n</body></html>', 'next button');
+  html = replaceOnce(html, '</body></html>', '<script>\n' + beszelShell.trim() + '\n</script>\n</body></html>', 'beszel shell');
   html = replaceOnce(html, 'DRG.zoom = clamp(DRG.zoom * Math.exp(e.deltaY * 0.0012), 0.35, 1.8);', 'DRG.zoom = clamp(DRG.zoom * Math.exp(e.deltaY * 0.0012), 0.20, 1.8);', 'hq zoom range');
 
   html = replaceOnce(html,
@@ -448,6 +501,20 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   #picker .tcard{grid-template-columns:64px minmax(0,1fr)}
   #picker .sw{width:64px;height:42px}
 }
+/* Beszel landing surface: the iframe owns the full viewport, so the parent
+   only draws the boot pane and the one switch back to the visualiser. */
+#beszel-surface{position:fixed;inset:0;z-index:30;background:#07080d;overflow:hidden}
+#beszel-surface[hidden]{display:none!important}
+#beszel-frame{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#07080d}
+#beszel-boot{position:absolute;inset:0;z-index:0;display:grid;place-items:center;align-content:center;gap:12px;background:#07080d;color:#7d8298;font:700 10px/1 var(--mono);letter-spacing:.22em}
+#beszel-boot[hidden]{display:none}
+#beszel-boot i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(73,230,245,.2);border-top-color:#49e6f5;animation:beszel-spin 1s linear infinite}
+@keyframes beszel-spin{to{transform:rotate(360deg)}}
+#surface-toggle{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #1d3b45;border-radius:999px;background:rgba(8,18,26,.92);color:#e8f7f3;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1;letter-spacing:.14em;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:.94;transition:border-color .15s,color .15s,opacity .15s}
+#surface-toggle:hover,#surface-toggle:focus-visible{border-color:#49e6f5;color:#49e6f5;opacity:1;outline:none}
+#surface-toggle .st-dot{width:6px;height:6px;border-radius:50%;background:#38f2a0;box-shadow:0 0 8px #38f2a0}
+.sw-beszel{border:1px solid rgba(73,230,245,.3);background:linear-gradient(90deg,transparent 0 8px,rgba(73,230,245,.8) 8px 14px,transparent 14px 22px,rgba(56,242,160,.8) 22px 28px,transparent 28px 36px,rgba(255,197,92,.8) 36px 42px,transparent 42px 52px,rgba(167,139,250,.8) 52px 58px,transparent 58px),linear-gradient(145deg,#0b1820,#071017 60%,#0b1218)}
+@media (max-width:640px){#surface-toggle{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 11px;font-size:9px;letter-spacing:.1em}}
 </style></head>`,
     'final style'
   );
