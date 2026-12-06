@@ -52,7 +52,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /t3-display:shortcut/);
     assert.match(html, /PROCESSES · P/);
     assert.match(html, /agent-series-processes/);
-    assert.match(html, /T3 HOST · READ-ONLY/);
+    assert.match(html, /BOARD HOST · READ-ONLY/);
     assert.match(html, /if \(document\.documentElement\.dataset\.series === 'beszel'\) return;/);
     assert.doesNotMatch(html, /<iframe id="beszel-frame" src=/);
     assert.match(html, /OPS · live T3 dispatch/);

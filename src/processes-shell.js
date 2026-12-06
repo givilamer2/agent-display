@@ -22,7 +22,7 @@
   panel.innerHTML = `
     <header class="pr-head">
       <div class="pr-title">
-        <span class="pr-kicker">T3 HOST · READ-ONLY</span>
+        <span class="pr-kicker">BOARD HOST · READ-ONLY</span>
         <b>Processes</b>
         <span class="pr-meta" id="prMeta">LOADING</span>
       </div>
@@ -76,6 +76,7 @@
   }
 
   function fmtPct(value) {
+    if (value === null || value === undefined || value === '') return '--';
     const n = Number(value);
     return Number.isFinite(n) ? n.toFixed(1) + '%' : '--';
   }
@@ -125,7 +126,7 @@
     const memory = data.memory || {};
     meta.textContent = [
       host.hostname || 't3host',
-      'load ' + (Number.isFinite(Number(cpu.load1)) ? Number(cpu.load1).toFixed(2) : '--'),
+      'load ' + (cpu.load1 == null ? '--' : Number(cpu.load1).toFixed(2)),
       (data.processCount == null ? '--' : data.processCount) + ' processes',
       'cpu ' + fmtPct(cpu.usage),
       'mem ' + fmtPct(memory.usage)
@@ -150,7 +151,7 @@
   async function refresh() {
     if (loading) return;
     loading = true;
-    setState('READING /proc + ps', false);
+    if (!last) setState('READING /proc + ps', false);
     try {
       const headers = { accept: 'application/json' };
       const token = readToken();
