@@ -5,10 +5,6 @@ import { translateUi } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VENDOR = path.join(ROOT, 'vendor/agent-display/index.html');
-const TEMPLATE = path.join(ROOT, 'src/live-theme.html');
-const SCRIPT = path.join(ROOT, 'src/live-theme.js');
-const SYS_TEMPLATE = path.join(ROOT, 'src/sys-theme.html');
-const SYS_SCRIPT = path.join(ROOT, 'src/sys-theme.js');
 const NEURAL_TEMPLATE = path.join(ROOT, 'src/neural-original.template.html');
 const NEURAL_CODE = path.join(ROOT, 'src/neural-original.code.js');
 const NEURAL_ADAPTER = path.join(ROOT, 'src/neural-live-adapter.js');
@@ -25,8 +21,6 @@ const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
 const OUT = path.join(ROOT, 'dist/index.html');
 
-const LIVE_CARD = `<button class="tcard" type="button" data-theme-id="live"><span class="sw" style="border:1px solid #1d3b45;background:radial-gradient(circle at 50% 50%,#38f2a0 0 2px,transparent 2.5px),linear-gradient(90deg,transparent 7px,rgba(73,230,245,.8) 7px 8px,transparent 8px 16px,rgba(73,230,245,.35) 16px 17px,transparent 17px),repeating-linear-gradient(0deg,transparent 0 7px,rgba(73,230,245,.12) 7px 8px),#07131a" aria-hidden="true"></span><span class="tn"><b>LIVE · Tactical Board</b><small>Environments · threads · fleet · live T3 signal</small></span><em>CURRENT</em></button>`;
-const SYS_CARD = `<button class="tcard" type="button" data-theme-id="sys"><span class="sw" style="border:1px solid #1d3b45;background:linear-gradient(90deg,transparent 8px,#49e6f5 8px 9px,transparent 9px 18px,#38f2a0 18px 19px,transparent 19px 28px,#a78bfa 28px 29px,transparent 29px 38px),linear-gradient(0deg,transparent 26px,#16303a 26px 27px,transparent 27px),#07131a" aria-hidden="true"></span><span class="tn"><b>SYS · VM Telemetry</b><small>CPU · memory · disk · network · services</small></span><em>CURRENT</em></button>`;
 const NEXT_CARD = '';
 
 // Copy that must run before the Chinese-to-English map. These strings live in
@@ -167,13 +161,9 @@ function replaceLast(source, search, replacement, label) {
   return source.slice(0, index) + replacement + source.slice(index + search.length);
 }
 
-export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCRIPT, sysTemplate = SYS_TEMPLATE, sysScript = SYS_SCRIPT, out = OUT } = {}) {
-  const [base, liveTemplate, liveScript, sysTemplateText, sysScriptText, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive] = await Promise.all([
+export async function build({ vendor = VENDOR, out = OUT } = {}) {
+  const [base, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive] = await Promise.all([
     readFile(vendor, 'utf8'),
-    readFile(template, 'utf8'),
-    readFile(script, 'utf8'),
-    readFile(sysTemplate, 'utf8'),
-    readFile(sysScript, 'utf8'),
     readFile(NEURAL_TEMPLATE, 'utf8'),
     readFile(NEURAL_CODE, 'utf8'),
     readFile(NEURAL_ADAPTER, 'utf8'),
@@ -264,13 +254,6 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
 
   html = replaceOnce(
     html,
-    '<div class="th-host" id="host-hq" hidden></div>',
-    '<div class="th-host" id="host-hq" hidden></div>\n<div class="th-host" id="host-live" hidden></div>\n<div class="th-host" id="host-sys" hidden></div>',
-    'theme host'
-  );
-
-  html = replaceOnce(
-    html,
     '<b id="pkT">AGENT 战术大屏</b><span>THEME SERIES · 主题</span>',
     '<b id="pkT">AGENT DISPLAY</b><span>THEME SERIES</span>',
     'picker heading'
@@ -281,35 +264,29 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     '<div class="pk-f"><span>NEXT TO CHANGE PAGES · T TO CYCLE</span><span>DEVELOPED BY @赛博老爸</span></div>',
     'picker footer'
   );
-  const neuralCard = '<button class="tcard" type="button" data-theme-id="neural"><span class="sw sw-neural" aria-hidden="true"></span><span class="tn"><b>NEURAL · Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small></span><em>当前</em></button>';
+  const neuralCard = '<button class="tcard" type="button" data-theme-id="neural"><span class="sw sw-neural" aria-hidden="true"></span><span class="tn"><b>02 · NEURAL — Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small></span><em>当前</em></button>';
   html = replaceOnce(
     html,
     '<b>03 · NEURAL 神经星环</b><small>13 个神经团 · 突触脉冲派单 · HUD 星环</small>',
-    '<b>NEURAL · Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small>',
+    '<b>02 · NEURAL — Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small>',
     'neural card'
   );
 
-  html = replaceOnce(
-    html,
-    '<div class="pk-list">\n   <button class="tcard" type="button" data-theme-id="ops">',
-    `<div class="pk-list">\n   ${LIVE_CARD}\n   ${SYS_CARD}\n   <button class="tcard" type="button" data-theme-id="ops">`,
-    'picker top cards'
-  );
   html = html.replaceAll('<em>当前</em>', '<em>CURRENT</em>');
   const cardLabels = [
-    ['<b>01 · OPS 纸面工程</b><small>纸与墨的工程图 · 调度飞轮 · 可切粒子荧光</small>', '<b>OPS · Dispatch Engine</b><small>Context routing · review flywheel · particle telemetry</small>', 'ops card'],
-    ['<b>04 · FACTORY 机器人工厂</b><small>整座 3D 车间 · 12 台机器人接力 · 总工程造完就发射</small>', '<b>FACTORY · Robot Foundry</b><small>Master assembly · 12 robot stages · ship on green</small>', 'factory card'],
-    ['<b>05 · NEBULA 星核蜘蛛</b><small>12 团智能体星云 · 星云蛛逐字审需求 · 过线才派单</small>', '<b>NEBULA · Spec Crawler</b><small>Requirement crawl · ambiguity flags · score gate</small>', 'nebula card'],
-    ['<b>06 · FORGE 视界熔炉</b><small>黑洞吸积子 Agent 情报 · 星核投影出整机再拆解 · 逐件交付</small>', '<b>FORGE · Event Horizon</b><small>Sub-agent intel · part-by-part synthesis · delivery ledger</small>', 'forge card'],
-    ['<b>07 · WORKS 天工开物</b><small>总控卫星派单 · 8 台机械喷射光丝 · 粒子一滴滴织出项目</small>', '<b>WORKS · Orbital Build</b><small>Satellite dispatch · 8 weaving agents · particle loom</small>', 'works card'],
-    ['<b>08 · ION 离子回路</b><small>全屏决策电路 · 离子高速穿行 · 每个任务一种颜色</small>', '<b>ION · Decision Grid</b><small>State → ask → think → decide · ion-fast routing</small>', 'ion card'],
+    ['<b>01 · OPS 纸面工程</b><small>纸与墨的工程图 · 调度飞轮 · 可切粒子荧光</small>', '<b>01 · OPS — Dispatch Engine</b><small>Context routing · review flywheel · particle telemetry</small>', 'ops card'],
+    ['<b>04 · FACTORY 机器人工厂</b><small>整座 3D 车间 · 12 台机器人接力 · 总工程造完就发射</small>', '<b>03 · FACTORY — Robot Foundry</b><small>Master assembly · 12 robot stages · ship on green</small>', 'factory card'],
+    ['<b>05 · NEBULA 星核蜘蛛</b><small>12 团智能体星云 · 星云蛛逐字审需求 · 过线才派单</small>', '<b>04 · NEBULA — Spec Crawler</b><small>Requirement crawl · ambiguity flags · score gate</small>', 'nebula card'],
+    ['<b>06 · FORGE 视界熔炉</b><small>黑洞吸积子 Agent 情报 · 星核投影出整机再拆解 · 逐件交付</small>', '<b>05 · FORGE — Event Horizon</b><small>Sub-agent intel · part-by-part synthesis · delivery ledger</small>', 'forge card'],
+    ['<b>07 · WORKS 天工开物</b><small>总控卫星派单 · 8 台机械喷射光丝 · 粒子一滴滴织出项目</small>', '<b>06 · WORKS — Orbital Build</b><small>Satellite dispatch · 8 weaving agents · particle loom</small>', 'works card'],
+    ['<b>08 · ION 离子回路</b><small>全屏决策电路 · 离子高速穿行 · 每个任务一种颜色</small>', '<b>07 · ION — Decision Grid</b><small>State → ask → think → decide · ion-fast routing</small>', 'ion card'],
   ];
   for (const [search, replacement, label] of cardLabels) html = replaceOnce(html, search, replacement, label);
 
   html = replaceOnce(
     html,
     '<b>10 · HQ 智能总部</b><small>回字形总部沙盘 · 中央总经理办公室 · 点 Chief 派任务、点 HR 管人员</small>',
-    '<b>HQ · Operations Office</b><small>Isometric floor · Chief dispatch · live project load</small>',
+    '<b>08 · HQ — Operations Office</b><small>Isometric floor · Chief dispatch · live project load</small>',
     'hq card'
   );
 
@@ -317,26 +294,12 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
 
   html = replaceOnce(
     html,
-    '\n<script>\n/* ===== 主题 01 · OPS 纸面工程 ===== */',
-    `\n<template id="tpl-live">\n${liveTemplate.trim()}\n</template>\n\n<template id="tpl-sys">\n${sysTemplateText.trim()}\n</template>\n\n<script>\n/* ===== 主题 01 · OPS 纸面工程 ===== */`,
-    'live template'
-  );
-
-  html = replaceOnce(
-    html,
-    "hq:     {host: 'host-hq',     tpl: 'tpl-hq',     mount: mountHQ}\n  };",
-    "hq:     {host: 'host-hq',     tpl: 'tpl-hq',     mount: mountHQ},\n    live:   {host: 'host-live',   tpl: 'tpl-live',   mount: mountLive},\n    sys:    {host: 'host-sys',    tpl: 'tpl-sys',    mount: mountSys}\n  };",
-    'theme registry'
-  );
-
-  html = replaceOnce(
-    html,
     "const ORDER = ['ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';",
-    "const ORDER = ['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
+    "const ORDER = ['ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
     'theme order'
   );
 
-  html = replaceOnce(html, "if (!THEMES[id]) id = 'spider';", "if (id === 'neural-live') id = 'neural';\n  if (!THEMES[id] || !ENABLED.has(id)) id = 'live';", 'fallback');
+  html = replaceOnce(html, "if (!THEMES[id]) id = 'spider';", "if (id === 'neural-live') id = 'neural';\n  if (!THEMES[id] || !ENABLED.has(id)) id = 'ops';", 'fallback');
 
   // Telegram appends #tgWebAppData=... to Mini App URLs. Do not overwrite it
   // with the theme id; the theme is still stored in localStorage.
@@ -346,7 +309,7 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     "try { if (!/tgWebAppData=/.test(location.hash) && location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id); } catch (e) { /* 预览环境可能不让改地址 */ }",
     'telegram hash'
   );
-  html = replaceOnce(html, "show(THEMES[start] ? start : 'spider');", "const startTheme = start === 'neural-live' ? 'neural' : start;\n  show(THEMES[startTheme] ? startTheme : 'live');", 'default theme');
+  html = replaceOnce(html, "show(THEMES[start] ? start : 'spider');", "const startTheme = start === 'neural-live' ? 'neural' : start;\n  show(THEMES[startTheme] ? startTheme : 'ops');", 'default theme');
 
   html = replaceOnce(
     html,
@@ -367,13 +330,6 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     "  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (THEMES[h] && h !== cur) show(h); });",
     "  window.addEventListener('hashchange', () => { let h = location.hash.slice(1); if (h === 'neural-live') h = 'neural'; if (THEMES[h] && h !== cur) show(h); });",
     'mobile swipe'
-  );
-
-  html = replaceOnce(
-    html,
-    '/* ================= 系列外壳：挂载主题、切换、记住选择 ================= */',
-    `${liveScript.trim()}\n\n${sysScriptText.trim()}\n\n/* ================= 系列外壳：挂载主题、切换、记住选择 ================= */`,
-    'live script'
   );
 
   html = replaceOnce(

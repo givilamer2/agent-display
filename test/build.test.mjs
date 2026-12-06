@@ -13,37 +13,30 @@ test('build injects the live themes and enabled-only navigation', async () => {
     const html = await readFile(out, 'utf8');
     assert.ok(result.bytes > 1_000_000);
 
-    for (const id of ['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq']) {
+    for (const id of ['ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq']) {
       assert.match(html, new RegExp(`<div class="th-host" id="host-${id}" hidden></div>`));
       const templateId = id === 'works' ? 'loom' : id;
       assert.match(html, new RegExp(`<template id="tpl-${templateId}">`));
       assert.match(html, new RegExp(`data-theme-id="${id}"`));
     }
-    assert.match(html, /function mountLive\(host, SR\)/);
-    assert.match(html, /function mountSys\(host, SR\)/);
     assert.match(html, /function mountNeural\(host, SR\)/);
     assert.match(html, /function mountHQ\(host, SR\)/);
     assert.doesNotMatch(html, /host-neural-live|tpl-neural-live|mountNeuralLive/);
     assert.match(html, /id === 'neural-live'\) id = 'neural';/);
-    assert.match(html, /const ORDER = \['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'\]/);
+    assert.match(html, /const ORDER = \['ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'\]/);
     assert.match(html, /const ENABLED = new Set\(ORDER\);/);
-    assert.match(html, /if \(!THEMES\[id\] \|\| !ENABLED\.has\(id\)\) id = 'live';/);
+    assert.doesNotMatch(html, /host-live|host-sys|tpl-live|tpl-sys|mountLive|mountSys/);
+    assert.match(html, /if \(!THEMES\[id\] \|\| !ENABLED\.has\(id\)\) id = 'ops';/);
     assert.match(html, /const startTheme = start === 'neural-live' \? 'neural' : start;/);
-    assert.match(html, /show\(THEMES\[startTheme\] \? startTheme : 'live'\);/);
+    assert.match(html, /show\(THEMES\[startTheme\] \? startTheme : 'ops'\);/);
 
     assert.match(html, /agent-series-next/);
     assert.match(html, /data-series-next/);
     assert.match(html, /NEXT TO CHANGE PAGES/);
     assert.doesNotMatch(html, /doubleTapBlocked|lastTap/);
     assert.match(html, /AGENT DISPLAY/);
-    assert.match(html, /id="lBeszel" href="https:\/\/status\.jiaqiz\.duckdns\.org\/" target="_blank"/);
-    assert.match(html, /id="lFleet"/);
-    assert.match(html, /renderFleet\(data\)/);
-    assert.match(html, /BESZEL VMS \+ T3/);
-    assert.match(html, /T3 SESSIONS/);
-    assert.match(html, /id="sBeszel" href="https:\/\/status\.jiaqiz\.duckdns\.org\/" target="_blank"/);
 
-    assert.match(html, /NEURAL · Neural Ring/);
+    assert.match(html, /02 · NEURAL — Neural Ring/);
     assert.match(html, /T3 LIVE CORE/);
     assert.match(html, /OPS · live T3 dispatch/);
     assert.match(html, /FACTORY · live T3 assembly/);
@@ -72,7 +65,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /sendSignal\(0, slot, liveStatus\(thread\)\.color, \(\) => \{/);
     assert.match(html, /sendSignal\(slot, liveProject, AG\[liveProject\]\.col, null, 'live'\)/);
     assert.doesNotMatch(html, /sendSignal\(from, slot/);
-    assert.match(html, /HQ · Operations Office/);
+    assert.match(html, /08 · HQ — Operations Office/);
     assert.match(html, /hqLive/);
     assert.match(html, /hqlDone/);
     assert.match(html, /hqlZoomIn/);
@@ -95,12 +88,12 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /ONE-FINGER PAN/);
     assert.match(html, /hqlWorker/);
     assert.match(html, /LIVE FEED/);
-    assert.match(html, /OPS · Dispatch Engine/);
-    assert.match(html, /FACTORY · Robot Foundry/);
-    assert.match(html, /NEBULA · Spec Crawler/);
-    assert.match(html, /FORGE · Event Horizon/);
-    assert.match(html, /WORKS · Orbital Build/);
-    assert.match(html, /ION · Decision Grid/);
+    assert.match(html, /01 · OPS — Dispatch Engine/);
+    assert.match(html, /03 · FACTORY — Robot Foundry/);
+    assert.match(html, /04 · NEBULA — Spec Crawler/);
+    assert.match(html, /05 · FORGE — Event Horizon/);
+    assert.match(html, /06 · WORKS — Orbital Build/);
+    assert.match(html, /07 · ION — Decision Grid/);
 
     const visibleHtml = html
       .replace(/<script[\s\S]*?<\/script>/g, '')

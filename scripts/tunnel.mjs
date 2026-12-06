@@ -49,7 +49,7 @@ async function resolveCloudflared() {
 async function writeState(baseUrl, mode) {
   await mkdir(STATE_DIR, { recursive: true, mode: 0o700 });
   const clean = baseUrl.replace(/\/+$/, '');
-  const pairUrl = DISPLAY_TOKEN ? `${clean}/d/${DISPLAY_TOKEN}/#live` : clean;
+  const pairUrl = DISPLAY_TOKEN ? `${clean}/d/${DISPLAY_TOKEN}/#ops` : clean;
   const json = {
     baseUrl: clean,
     pairUrl,
@@ -61,7 +61,7 @@ async function writeState(baseUrl, mode) {
   await writeFile(path.join(STATE_DIR, 'public-url.json'), JSON.stringify(json, null, 2) + '\n', { mode: 0o600 });
   await chmod(path.join(STATE_DIR, 'public-url.json'), 0o600);
   log(`public base: ${clean}`);
-  log(`pair path:   /d/<redacted>/#live`);
+  log(`pair path:   /d/<redacted>/#ops`);
   return pairUrl;
 }
 

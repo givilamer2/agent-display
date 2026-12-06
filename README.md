@@ -1,6 +1,6 @@
 # agent-display — T3 tactical board
 
-One app: a read-only T3 Code board with ten live pages. This repository is the
+One app: a read-only T3 Code board with eight live pages. This repository is the
 standalone home of the board; it has no runtime dependencies beyond Node 22.
 
 - **Image:** `ghcr.io/givilamer2/agent-display:<full-commit-sha>`, built for
@@ -13,19 +13,13 @@ standalone home of the board; it has no runtime dependencies beyond Node 22.
   [`givilamer2/oracle-vm`](https://github.com/givilamer2/oracle-vm).
 
 The [agent-display](https://github.com/cyberdaddyleo/agent-display) shell with
-ten live pages. The LIVE page adds a **fleet** strip with the three Beszel
-VMs and the T3 laptop node. LIVE, SYS, NEURAL and HQ are the original live
-themes; the eight upstream animation themes are re-enabled and fed from T3:
+**eight live pages**. The upstream animation themes are re-enabled and fed from
+T3; NEURAL and HQ keep their original scenes with read-only T3 overlays:
 
-- **LIVE** — real T3 Code environments, projects, threads, and pending work.
-- **SYS** — real VM telemetry: CPU, memory, disk, network, load, processes, and
-  user services.
-- **NEURAL** — the original upstream neural ring, patched with real T3 projects,
-  threads, statuses, and feed data.
-- **HQ** — the original 3D headquarters office scene, with its demo HUD hidden
-  and replaced by a live T3 projects/threads overlay.
 - **OPS** — paper engineering dispatch: live threads become tasks, projects
   become workflows, and the flywheel reviews real pending work.
+- **NEURAL** — the original upstream neural ring, patched with real T3 projects,
+  threads, statuses, and feed data.
 - **FACTORY** — the 3D robot foundry: live projects are assembled as vehicles
   and T3 threads become their sub-assemblies.
 - **NEBULA** — the star-cloud crawler: it reviews a live T3 thread word by word
@@ -36,37 +30,22 @@ themes; the eight upstream animation themes are re-enabled and fed from T3:
   model, with live delivery and silk meters.
 - **ION** — the ion circuit: live threads run through six decision stages as
   colour-coded circuits.
+- **HQ** — the original 3D headquarters office scene, with its demo HUD hidden
+  and replaced by a live T3 projects/threads overlay.
 
 The board is designed to run on the T3 VM and be opened as a **Telegram Mini
-App**. All ten pages are in the picker and navigation rotation.
+App**. All eight pages are in the picker and navigation rotation.
 
-`T` cycles `LIVE → SYS → OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS →
-ION → HQ → LIVE`. Direct hashes are `#live`, `#sys`, `#ops`, `#neural`,
-`#factory`, `#nebula`, `#forge`, `#works`, `#ion`, and `#hq`.
+`T` cycles `OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS → ION → HQ → OPS`.
+Direct hashes are `#ops`, `#neural`, `#factory`, `#nebula`, `#forge`, `#works`,
+`#ion`, and `#hq`.
 
 ## Mobile navigation
 
 - Use the **NEXT** button at the top right to move to the next page.
 - On desktop, press **T** or use the NEXT button.
-- LIVE, SYS and HQ are mobile-first. The original 1920-wide animation boards
-  use the FIT / DESKTOP control and native panning on narrow screens.
-
-## What LIVE shows
-
-| Area | Source |
-| --- | --- |
-| Environments | Local T3 environment plus every environment linked with `t3 environment` |
-| Projects | `t3_project_list` for each environment |
-| Threads | `t3_thread_list` (all projects, up to 300 per environment) |
-| Running / waiting / done | Thread status from T3 |
-| Needs you | Pending requests, blocked thread waits, and `waiting` threads |
-| PRs | Per-thread pull request counts |
-| Models / runtime / branch | Thread metadata |
-| Recent messages | On tap: `t3_thread_read` for that thread |
-| Fleet | Three Beszel VMs (CPU / memory / disk / load / network / uptime) plus the T3 laptop node |
-
-The LIVE page is **read-only**. It does not send messages, approve requests, or
-change T3 settings.
+- HQ is mobile-first. The original 1920-wide animation boards scale for narrow
+  screens; OPS also has a FIT / DESKTOP control with native panning.
 
 ## What NEURAL shows
 
@@ -113,21 +92,6 @@ and sample numbers. A compact English overlay supplies the live T3 data. The
 animated people and office props are decorative; every number and label shown
 in the overlay comes from T3.
 
-## What SYS shows
-
-| Area | Source |
-| --- | --- |
-| CPU / per-core / load | `/proc/stat`, `os.loadavg()` |
-| Memory / swap | `/proc/meminfo` |
-| Disk / | `statfs('/')` |
-| Network RX/TX and rate | `/proc/net/dev`, deltas between samples |
-| Top processes | `ps -eo pid,cpu,mem,rss,comm` (no command-line arguments) |
-| Services | `systemctl --user is-active t3code agent-display agent-display-tunnel` |
-| Board info | Node PID, uptime, RSS, last T3 snapshot |
-
-SYS is read-only and needs no sudo. `/api/system` is behind the same board
-token as `/api/snapshot`.
-
 ## Architecture
 
 ```text
@@ -173,13 +137,13 @@ cat ~/.local/state/agent-display/public-url.json
 ```json
 {
   "baseUrl": "https://….trycloudflare.com",
-  "pairUrl": "https://….trycloudflare.com/d/<token>/#live",
+  "pairUrl": "https://….trycloudflare.com/d/<token>/#ops",
   "mode": "quick"
 }
 ```
 
 `pairUrl` is the URL to give to Telegram. It contains the board token; treat it
-as a password. Open it with `#sys` (or press `T` from LIVE) for VM telemetry.
+as a password. It opens on the OPS surface; press `T` or use NEXT to move through the series.
 
 ### Run as user services
 
@@ -201,7 +165,7 @@ on `127.0.0.1:8787`, and starts a quick tunnel. User services are enabled for
 1. Open `@BotFather` → `/mybots` → your bot.
 2. **Bot Settings → Configure Mini App → Enable Mini App**.
 3. Set the URL to the `pairUrl` from `public-url.json`.
-4. Open the bot menu. The Mini App button opens the LIVE board.
+4. Open the bot menu. The Mini App button opens the OPS board.
 
 You can also use **Bot Settings → Configure menu button** for a custom label.
 
@@ -322,18 +286,15 @@ REBUILD=1 node server.mjs
 
 The vendor page is not edited in place. `scripts/build.mjs` injects:
 
-- `<div id="host-live">`, `<template id="tpl-live">`, and `mountLive`
-- `<div id="host-sys">`, `<template id="tpl-sys">`, and `mountSys`
 - the original `<div id="host-neural">`, `<template id="tpl-neural">`, and
   `mountNeural` are replaced with the patched NEURAL source
-- the LIVE/SYS picker cards; the original NEURAL and HQ cards are relabelled and re-enabled
+- the eight picker cards; the original NEURAL and HQ cards are relabelled and re-enabled
 - the real-data adapter is inserted inside `mountNeural`
 - `src/hq-live.js` hides the HQ demo HUD and injects the live office overlay
 - the shared `src/t3-live-core.js` bridge and the per-theme live adapters
 - the Telegram WebApp script and a no-referrer meta tag
 
-`src/live-theme.html` / `src/live-theme.js` are the T3 board; `src/sys-theme.html` /
-`src/sys-theme.js` are the VM telemetry page. The NEURAL theme lives in
+The NEURAL theme lives in
 `src/neural-original.template.html` and `src/neural-original.code.js` (the
 upstream template/mount, retained and patched), with the real-data bridge in
 `src/neural-live-adapter.js`. The HQ live overlay is in `src/hq-live.js`.
@@ -353,16 +314,10 @@ the token changed.
 - The original animation themes (OPS, FACTORY, NEBULA, FORGE, WORKS, and ION)
   keep their decorative motion. Their labels and counters are
   driven by the T3 snapshot, and progress between polls is extrapolated.
-- LIVE, SYS, NEURAL, and the HQ data overlay are the real pages. The HQ office
-  people/props are decorative animation, not real T3 agents.
-- SYS samples on demand; the first response has no CPU delta, so the page asks
-  again after ~0.7s. CPU history is browser-local and resets on reload.
-- The LIVE fleet card uses Beszel's 1-minute history for the three VM charts; the
-  T3 activity curve is derived from thread update times and item counts.
-- SYS uses the board process user's view of `ps` and `systemctl --user`; it does
-  not use sudo and does not read other users' service managers.
-- The LIVE theme reads at most 300 threads per environment per poll and only
-  asks for pending/queue counts on up to 20 active threads.
+- NEURAL and the HQ data overlay are the real pages. The HQ office people/props
+  are decorative animation, not real T3 agents.
+- The board reads at most 300 threads per environment per poll and only asks for
+  pending/queue counts on up to 20 active threads.
 - Message previews are limited to the latest 8 items and 1,600 characters each.
 - The board does not show token usage or billing; T3's MCP surface does not
   expose those here.

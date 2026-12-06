@@ -244,7 +244,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, {
         name: 'T3 Tactical Board',
         short_name: 'T3 Board',
-        start_url: '/#live',
+        start_url: '/#ops',
         display: 'standalone',
         background_color: '#04070a',
         theme_color: '#04070a'
@@ -350,7 +350,7 @@ server.listen(PORT, HOST, () => {
   if (TELEGRAM_BOT_TOKEN && !OWNER_ID) {
     log('warning: TELEGRAM_BOT_TOKEN is set without DISPLAY_OWNER_ID; Telegram initData auth is disabled');
   }
-  log(`pair path: /d/<DISPLAY_TOKEN>/#live (token not logged)`);
+  log(`pair path: /d/<DISPLAY_TOKEN>/#ops (token not logged)`);
 });
 
 function shutdown(signal) {

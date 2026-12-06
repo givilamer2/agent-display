@@ -6,7 +6,7 @@
   // other themes already adapt.
   const mode = { ops: true };
   const media = window.matchMedia('(max-width: 1100px)');
-  let current = document.documentElement.dataset.series || 'live';
+  let current = document.documentElement.dataset.series || 'ops';
 
   const bar = document.createElement('div');
   bar.id = 'mobile-theme-bar';
@@ -61,7 +61,7 @@
   }
 
   function update(id) {
-    current = id || document.documentElement.dataset.series || current || 'live';
+    current = id || document.documentElement.dataset.series || current || 'ops';
     const visible = media.matches && current === 'ops';
     bar.hidden = !visible;
     if (!visible) {
@@ -96,5 +96,5 @@
   });
 
   // The shell runs before this script, so apply the initial theme here too.
-  update(document.documentElement.dataset.series || 'live');
+  update(document.documentElement.dataset.series || 'ops');
 })();
