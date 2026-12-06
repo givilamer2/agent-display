@@ -557,7 +557,8 @@ function mountLive(host, SR) {
     renderProjects(data);
     renderFeed(data);
     $('lSync').textContent = 'SYNC ' + clockTime(data.generatedAt);
-    $('lScope').textContent = data.totals.environments + ' ENV · ' + data.totals.projects + ' PROJECTS · ' + data.totals.threads + ' THREADS';
+    const fleetVms = data.fleet && Array.isArray(data.fleet.systems) ? data.fleet.systems.length : 0;
+    $('lScope').textContent = data.totals.environments + ' ENV · ' + data.totals.projects + ' PROJECTS · ' + data.totals.threads + ' THREADS' + (fleetVms ? ' · ' + fleetVms + ' VMS' : '');
     $('lFootScope').textContent = data.totals.environments === 1 ? '1 ENVIRONMENT' : data.totals.environments + ' ENVIRONMENTS';
     $('lTicker').textContent = 'READ-ONLY';
   }
