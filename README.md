@@ -1,7 +1,8 @@
 # t3-display — T3 tactical board
 
-One app: a read-only T3 Code board with eight live pages. This repository is the
-standalone home of the board; it has no runtime dependencies beyond Node 22.
+One app: the Beszel fleet-status landing page plus a read-only T3 Code
+visualiser with eight live pages. This repository is the standalone home of the
+board; it has no runtime dependencies beyond Node 22.
 
 - **Image:** `ghcr.io/givilamer2/agent-display:<full-commit-sha>`, built for
   `linux/arm64` on pushes to `main`. Immutable tags, never `latest`.
@@ -36,14 +37,21 @@ T3; NEURAL and HQ keep their original scenes with read-only T3 overlays:
 The board is designed to run on the T3 VM and be opened as a **Telegram Mini
 App**. All eight pages are in the picker and navigation rotation.
 
-`T` cycles `OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS → ION → HQ → OPS`.
-Direct hashes are `#ops`, `#neural`, `#factory`, `#nebula`, `#forge`, `#works`,
-`#ion`, and `#hq`.
+The board lands on **SYSTEM · BESZEL** (the live status hub embedded from
+`status.jiaqiz.duckdns.org`). `T` cycles
+`BESZEL → OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS → ION → HQ → BESZEL`.
+Direct hashes are `#beszel`, `#ops`, `#neural`, `#factory`, `#nebula`,
+`#forge`, `#works`, `#ion`, and `#hq`.
 
-## Mobile navigation
+## Navigation
 
 - Use the **NEXT** button at the top right to move to the next page.
 - On desktop, press **T** or use the NEXT button.
+- Press **B** anywhere, or click the floating **BESZEL · B** button, to return
+  to the status landing page from any visualiser page. The same button reads
+  **T3 BOARD · T** while Beszel is visible.
+- The theme picker also lists **SYSTEM · BESZEL**, so the landing page is part
+  of the normal cycle.
 - HQ is mobile-first. The original 1920-wide animation boards scale for narrow
   screens; OPS also has a FIT / DESKTOP control with native panning.
 
@@ -74,8 +82,8 @@ The read is incremental: each thread keeps an `afterPosition` cursor and a
 short cache, so a refresh only asks for new items. The first snapshot takes
 about a second; cached snapshots are served in milliseconds. The code,
 terminal, event-stream and crawler panels across the animation themes render
-those real lines instead of the upstream sample scripts. OPS is forced as the
-first surface on every load; the picker and NEXT still switch pages.
+those real lines instead of the upstream sample scripts. Beszel is the first
+surface on every load; the picker, NEXT and B/T still switch surfaces.
 
 The original upstream **NEURAL RING** (WebGL / three.js) is kept and patched
 rather than replaced. Its simulated task engine is disabled; a read-only
@@ -119,11 +127,16 @@ server.mjs ──► lib/t3.mjs ──► T3 MCP 127.0.0.1:3773/mcp
       │        └── lib/beszel.mjs ──► Beszel PocketBase API
       │                                             │
       └── serves dist/index.html                    └── T3 environments + 3 monitored VMs
+                 │
+                 └── iframe ──► status.jiaqiz.duckdns.org (Beszel landing)
 ```
 
 - `server.mjs` serves the patched `agent-display` page, `/api/snapshot`,
   `/api/thread`, `/api/system`, and `/api/fleet`. `/api/snapshot` also carries
   the cached fleet object.
+- The landing iframe keeps Beszel on its own origin. The status Caddy route
+  injects the read-only viewer identity and removes its frame restrictions for
+  the T3 host; `B`/`T` pressed inside the frame are posted to the parent shell.
 - `lib/t3.mjs` speaks MCP over HTTP with a scoped **read-only** bearer token.
 - `lib/system.mjs` samples `/proc`, `statfs`, `ps`, and user services.
 - `scripts/tunnel.mjs` starts cloudflared, records the public URL, and can set
@@ -252,7 +265,8 @@ includes it automatically on the next poll. Linking in the other direction
 | `TUNNEL_TOKEN` | Optional named Cloudflare tunnel token |
 | `PUBLIC_URL` | Required with a named tunnel, e.g. `https://board.example.com` |
 | `SNAPSHOT_TTL_MS` | Server-side snapshot cache; default `2500` |
-| `BESZEL_URL` | Beszel hub URL; default `https://status.jiaqiz.duckdns.org` |
+| `BESZEL_URL` | Beszel hub URL used by the server API client |
+| `BESZEL_PUBLIC_URL` | Beszel URL shown in the landing iframe; default `https://status.jiaqiz.duckdns.org/` |
 | `BESZEL_PORTAL_URL` | Optional unified-SSO login URL, e.g. `https://jiaqiz.duckdns.org/login` |
 | `BESZEL_PORTAL_PASSWORD` | Optional portal password; defaults to `BESZEL_PASSWORD` |
 | `BESZEL_EMAIL` | Beszel account email, used only by the server |

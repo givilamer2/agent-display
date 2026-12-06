@@ -23,11 +23,12 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /function mountHQ\(host, SR\)/);
     assert.doesNotMatch(html, /host-neural-live|tpl-neural-live|mountNeuralLive/);
     assert.match(html, /id === 'neural-live'\) id = 'neural';/);
-    assert.match(html, /const ORDER = \['ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'\]/);
+    assert.match(html, /const ORDER = \['beszel', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'\]/);
     assert.match(html, /const ENABLED = new Set\(ORDER\);/);
     assert.doesNotMatch(html, /host-live|host-sys|tpl-live|tpl-sys|mountLive|mountSys/);
     assert.match(html, /if \(!THEMES\[id\] \|\| !ENABLED\.has\(id\)\) id = 'ops';/);
-    assert.match(html, /show\('ops'\);/);
+    assert.match(html, /if \(!ORDER\.includes\(start\)\) start = 'beszel';/);
+    assert.match(html, /show\(start\);/);
 
     assert.match(html, /agent-series-next/);
     assert.match(html, /data-series-next/);
@@ -35,12 +36,20 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.doesNotMatch(html, /doubleTapBlocked|lastTap/);
     assert.match(html, /<title>t3-display<\/title>/);
     assert.match(html, /<b id="pkT">t3-display<\/b>/);
-    assert.match(html, /show\('ops'\);/);
+    assert.match(html, /if \(!ORDER\.includes\(start\)\) start = 'beszel';/);
     assert.match(html, /\.agents\{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
     assert.match(html, /eventFeed/);
 
     assert.match(html, /02 · NEURAL — Neural Ring/);
     assert.match(html, /T3 LIVE CORE/);
+    assert.match(html, /<div id="beszel-surface" hidden>/);
+    assert.match(html, /id="beszel-frame" src="https:\/\/status\.jiaqiz\.duckdns\.org\/"/);
+    assert.match(html, /id="surface-toggle"/);
+    assert.match(html, /data-theme-id="beszel"/);
+    assert.match(html, /SYSTEM · BESZEL — Fleet Status/);
+    assert.match(html, /agent-series-beszel/);
+    assert.match(html, /e\.key === 'b'/);
+    assert.match(html, /t3-display:shortcut/);
     assert.match(html, /OPS · live T3 dispatch/);
     assert.match(html, /FACTORY · live T3 assembly/);
     assert.match(html, /NEBULA · live T3 requirement review/);
