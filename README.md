@@ -279,7 +279,9 @@ includes it automatically on the next poll. Linking in the other direction
 | `TUNNEL_TOKEN` | Optional named Cloudflare tunnel token |
 | `PUBLIC_URL` | Required with a named tunnel, e.g. `https://board.example.com` |
 | `SNAPSHOT_TTL_MS` | Server-side snapshot cache; default `2500` |
-| `BESZEL_URL` | Beszel hub URL; default `https://ntnucampus.duckdns.org:9443` |
+| `BESZEL_URL` | Beszel hub URL; default `https://status.jiaqiz.duckdns.org` |
+| `BESZEL_PORTAL_URL` | Optional unified-SSO login URL, e.g. `https://jiaqiz.duckdns.org/login` |
+| `BESZEL_PORTAL_PASSWORD` | Optional portal password; defaults to `BESZEL_PASSWORD` |
 | `BESZEL_EMAIL` | Beszel account email, used only by the server |
 | `BESZEL_PASSWORD` | Beszel account password, used only by the server |
 | `BESZEL_SYSTEMS` | Optional comma list of Beszel system IDs or names to show |
@@ -296,7 +298,7 @@ managed by the service account.
 
 ## Security
 
-- The Beszel email/password stay in `~/.config/agent-display/env` (mode 600) and are never sent to the browser. The fleet data is behind the same board token as the rest of the API.
+- The Beszel email/password and the unified-portal session cookie stay in server memory only; the credentials live in `~/.config/agent-display/env` (mode 600) and are never sent to the browser. The fleet data is behind the same board token as the rest of the API.
 - The T3 token is an OAuth session scoped to `orchestration:read` and expires after 30 days. The `agent-display-refresh.timer` runs `init.mjs --refresh` daily and replaces it when less than 7 days remain.
 - The board token is a 32-byte random value, sent in the URL path. The page
   stores it only in the browser and the API accepts it as a bearer token or an

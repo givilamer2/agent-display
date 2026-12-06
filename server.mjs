@@ -31,6 +31,8 @@ const SNAPSHOT_TTL_MS = Number(process.env.SNAPSHOT_TTL_MS || 2500);
 const BESZEL_URL = process.env.BESZEL_URL || 'https://ntnucampus.duckdns.org:9443';
 const BESZEL_EMAIL = process.env.BESZEL_EMAIL || '';
 const BESZEL_PASSWORD = process.env.BESZEL_PASSWORD || '';
+const BESZEL_PORTAL_URL = process.env.BESZEL_PORTAL_URL || '';
+const BESZEL_PORTAL_PASSWORD = process.env.BESZEL_PORTAL_PASSWORD || BESZEL_PASSWORD;
 const T3_DISPLAY_LABEL = process.env.T3_DISPLAY_LABEL || 'T3 · LAPTOP';
 const FLEET_TTL_MS = Number(process.env.BESZEL_REFRESH_MS || 15_000);
 
@@ -53,7 +55,13 @@ let fleetCache = { at: 0, value: null };
 let fleetInflight = null;
 
 const client = new McpClient({ url: T3_MCP_URL, token: T3_MCP_BEARER_TOKEN, timeoutMs: 10_000 });
-const beszel = new BeszelClient({ url: BESZEL_URL, email: BESZEL_EMAIL, password: BESZEL_PASSWORD });
+const beszel = new BeszelClient({
+  url: BESZEL_URL,
+  email: BESZEL_EMAIL,
+  password: BESZEL_PASSWORD,
+  portalUrl: BESZEL_PORTAL_URL,
+  portalPassword: BESZEL_PORTAL_PASSWORD
+});
 
 function log(message) {
   console.log(`[${new Date().toISOString()}] ${message}`);

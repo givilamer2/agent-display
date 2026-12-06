@@ -109,3 +109,40 @@ test('summarizeT3 labels the laptop node and keeps live counters', () => {
   assert.equal(node.metrics.items, 520);
   assert.equal(node.metrics.openPRs, 1);
 });
+
+
+test('BeszelClient can establish a unified SSO cookie before PocketBase auth', async () => {
+  const calls = [];
+  const portalFetch = async (input, options = {}) => {
+    const url = new URL(String(input));
+    calls.push({ url: url.toString(), method: options.method || 'GET', cookie: options.headers && options.headers.cookie || '' });
+    if (url.pathname === '/login') {
+      return new Response(null, { status: 303, headers: { 'set-cookie': 'jiaqiz_auth=v1.test; Domain=.jiaqiz.test; Path=/; HttpOnly' } });
+    }
+    if (!(options.headers && options.headers.cookie && options.headers.cookie.includes('jiaqiz_auth='))) {
+      return new Response(null, { status: 302, headers: { location: 'https://portal.test/login' } });
+    }
+    if (url.pathname.endsWith('/auth-with-password')) {
+      return new Response(JSON.stringify({ token: 'token-sso' }), { status: 200 });
+    }
+    if (url.pathname.endsWith('/systems/records')) {
+      return new Response(JSON.stringify({ items: [systems[0]] }), { status: 200 });
+    }
+    if (url.pathname.endsWith('/system_stats/records')) {
+      return new Response(JSON.stringify({ items: [] }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ message: 'not found' }), { status: 404 });
+  };
+  const client = new BeszelClient({
+    url: 'https://status.beszel.test',
+    email: 'a@b.test',
+    password: 'secret',
+    portalUrl: 'https://portal.test/login',
+    fetchImpl: portalFetch
+  });
+  const fleet = await getBeszelFleet({ client, t3: snapshot });
+  assert.equal(fleet.error, null);
+  assert.deepEqual(fleet.systems.map(system => system.name), ['alpha']);
+  assert.ok(calls.some(call => call.url === 'https://portal.test/login' && call.method === 'POST'));
+  assert.ok(calls.some(call => call.url.includes('/auth-with-password') && call.cookie.includes('jiaqiz_auth=')));
+});
