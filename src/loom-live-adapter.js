@@ -12,12 +12,12 @@
   const mobile = SR.querySelector('.m-title i');
   const KINDS = ['bridge', 'stadium', 'web', 'drone', 'dc', 'pagoda'];
   const KIND_NAMES = {
-    bridge: 'BRIDGE 跨江大桥',
-    stadium: 'ARENA 体育场馆',
-    web: 'WEBSITE 全端官网',
-    drone: 'DRONE 巡检无人机',
-    dc: 'DATA HALL 算力机房',
-    pagoda: 'PAGODA 古塔夜游'
+    bridge: 'BRIDGE · CONTEXT SPAN',
+    stadium: 'ARENA · EVAL HARNESS',
+    web: 'WEB · SURFACE LAYER',
+    drone: 'DRONE · RETRIEVAL PROBE',
+    dc: 'DATA HALL · VECTOR STORE',
+    pagoda: 'PAGODA · MEMORY STACK'
   };
 
   const text = (el, value) => {

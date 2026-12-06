@@ -30,11 +30,11 @@
       if (first && first.nodeType === 3) { if (first.nodeValue !== text) first.nodeValue = text; }
       else header.insertBefore(document.createTextNode(text), first);
     }
-    const labels = [['THREADS', '线程'], ['ACTIVE', '进行中'], ['PROJECTS', '项目'], ['DONE', '完成'], ['NEEDS', '待处理'], ['QUEUED', '排队']];
+    const labels = [['THREADS', ''], ['ACTIVE', ''], ['PROJECTS', ''], ['DONE', ''], ['NEEDS', ''], ['QUEUED', '']];
     SR.querySelectorAll('.top .stat').forEach((cell, i) => {
       const k = cell.querySelector('.k');
       if (!k || !labels[i]) return;
-      const html = labels[i][0] + '<i>' + labels[i][1] + '</i>';
+      const html = labels[i][0] + (labels[i][1] ? '<i>' + labels[i][1] + '</i>' : '');
       if (k.__t3Label !== html) { k.__t3Label = html; k.innerHTML = html; }
     });
     const feedHead = SR.querySelector('.panel .ph h2');

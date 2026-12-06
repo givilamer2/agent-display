@@ -2,7 +2,7 @@
    The shell listens for `agent-series-next` and advances the enabled order. */
 (() => {
   'use strict';
-  const HOSTS = ['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'];
+  const HOSTS = ['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'];
   const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>';
 
   const go = () => window.dispatchEvent(new CustomEvent('agent-series-next'));

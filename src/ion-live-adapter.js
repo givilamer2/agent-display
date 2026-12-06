@@ -48,7 +48,7 @@
           ['thread_ctx', `${thread._items || 0} items`],
           ['needs_review?', needs ? 'yes · NEEDS YOU' : completed ? 'no · settled' : 'no · running'],
           ['extract_fields', `${thread._runs || 0} runs`],
-          ['评分|priority', completed ? 'done 1.00' : needs ? 'hold 0.62' : `${thread._active ? 'active' : 'queued'} ${(thread._progress || 0).toFixed(2)}`],
+          ['SCORE|priority', completed ? 'done 1.00' : needs ? 'hold 0.62' : `${thread._active ? 'active' : 'queued'} ${(thread._progress || 0).toFixed(2)}`],
           ['human_ok?', needs ? 'HOLD · review' : `PASS ${completed ? '0.97' : '0.90'}`],
           ['save_notes', thread._prs ? `PR ${thread._prs} open` : completed ? 'archived' : 'draft synced']
         ]
@@ -71,7 +71,7 @@
           ['doc_index', `${project.threadCount || 0} threads`],
           ['in_scope?', 'yes · live'],
           ['plan_steps', `${project._active || 0} active`],
-          ['选择|priority', 'idle 0.40'],
+          ['CHOICE|priority', 'idle 0.40'],
           ['policy_check', 'PASS'],
           ['save_notes', 'waiting for T3']
         ]

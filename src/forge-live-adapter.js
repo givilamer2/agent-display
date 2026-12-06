@@ -12,12 +12,12 @@
   const mobile = SR.querySelector('.m-title i');
   const FORMS_ORDER = ['humanoid', 'engine', 'line', 'city', 'gear', 'arm'];
   const FORM_NAMES = {
-    humanoid: 'HUMANOID 人形机器人',
-    engine: 'RAPTOR-CLASS 推进单元',
-    line: 'ASSEMBLY LINE 工业产线',
-    city: 'SITE PLAN 园区工程投影',
-    gear: 'PLANETARY 行星减速器',
-    arm: '6-AXIS 机械臂'
+    humanoid: 'HUMANOID · AGENT SHELL',
+    engine: 'RAPTOR · REASONING CORE',
+    line: 'ASSEMBLY · PIPELINE',
+    city: 'SITE PLAN · CONTEXT MAP',
+    gear: 'PLANETARY · GEARBOX',
+    arm: '6-AXIS · TOOL ARM'
   };
   const SHORT_NAMES = {
     humanoid: 'HUMANOID',

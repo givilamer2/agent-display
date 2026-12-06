@@ -1,6 +1,6 @@
 # agent-display — T3 tactical board
 
-One app: a read-only T3 Code board with twelve live pages. This repository is the
+One app: a read-only T3 Code board with ten live pages. This repository is the
 standalone home of the board; it has no runtime dependencies beyond Node 22.
 
 - **Image:** `ghcr.io/givilamer2/agent-display:<full-commit-sha>`, built for
@@ -13,7 +13,7 @@ standalone home of the board; it has no runtime dependencies beyond Node 22.
   [`givilamer2/oracle-vm`](https://github.com/givilamer2/oracle-vm).
 
 The [agent-display](https://github.com/cyberdaddyleo/agent-display) shell with
-twelve live pages. The LIVE page adds a **fleet** strip with the three Beszel
+ten live pages. The LIVE page adds a **fleet** strip with the three Beszel
 VMs and the T3 laptop node. LIVE, SYS, NEURAL and HQ are the original live
 themes; the eight upstream animation themes are re-enabled and fed from T3:
 
@@ -26,8 +26,6 @@ themes; the eight upstream animation themes are re-enabled and fed from T3:
   and replaced by a live T3 projects/threads overlay.
 - **OPS** — paper engineering dispatch: live threads become tasks, projects
   become workflows, and the flywheel reviews real pending work.
-- **SPIDER** — the pink tactical war-room: live project cards, thread tasks and
-  a crawler reading the current queue.
 - **FACTORY** — the 3D robot foundry: live projects are assembled as vehicles
   and T3 threads become their sub-assemblies.
 - **NEBULA** — the star-cloud crawler: it reviews a live T3 thread word by word
@@ -38,16 +36,13 @@ themes; the eight upstream animation themes are re-enabled and fed from T3:
   model, with live delivery and silk meters.
 - **ION** — the ion circuit: live threads run through six decision stages as
   colour-coded circuits.
-- **PARK** — the micro industrial park: six live projects drive six workshops,
-  with work orders and telemetry extrapolated from the snapshot.
 
 The board is designed to run on the T3 VM and be opened as a **Telegram Mini
-App**. All twelve pages are in the picker and navigation rotation.
+App**. All ten pages are in the picker and navigation rotation.
 
-`T` cycles `LIVE → SYS → OPS → SPIDER → NEURAL → FACTORY → NEBULA → FORGE →
-WORKS → ION → PARK → HQ → LIVE`. Direct hashes are `#live`, `#sys`, `#ops`,
-`#spider`, `#neural`, `#factory`, `#nebula`, `#forge`, `#works`, `#ion`,
-`#park`, and `#hq`.
+`T` cycles `LIVE → SYS → OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS →
+ION → HQ → LIVE`. Direct hashes are `#live`, `#sys`, `#ops`, `#neural`,
+`#factory`, `#nebula`, `#forge`, `#works`, `#ion`, and `#hq`.
 
 ## Mobile navigation
 
@@ -355,8 +350,8 @@ the token changed.
 
 ## Limitations
 
-- The original animation themes (OPS, SPIDER, FACTORY, NEBULA, FORGE, WORKS,
-  ION, and PARK) keep their decorative motion. Their labels and counters are
+- The original animation themes (OPS, FACTORY, NEBULA, FORGE, WORKS, and ION)
+  keep their decorative motion. Their labels and counters are
   driven by the T3 snapshot, and progress between polls is extrapolated.
 - LIVE, SYS, NEURAL, and the HQ data overlay are the real pages. The HQ office
   people/props are decorative animation, not real T3 agents.

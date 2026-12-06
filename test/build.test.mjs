@@ -13,7 +13,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     const html = await readFile(out, 'utf8');
     assert.ok(result.bytes > 1_000_000);
 
-    for (const id of ['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq']) {
+    for (const id of ['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq']) {
       assert.match(html, new RegExp(`<div class="th-host" id="host-${id}" hidden></div>`));
       const templateId = id === 'works' ? 'loom' : id;
       assert.match(html, new RegExp(`<template id="tpl-${templateId}">`));
@@ -25,7 +25,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /function mountHQ\(host, SR\)/);
     assert.doesNotMatch(html, /host-neural-live|tpl-neural-live|mountNeuralLive/);
     assert.match(html, /id === 'neural-live'\) id = 'neural';/);
-    assert.match(html, /const ORDER = \['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'\]/);
+    assert.match(html, /const ORDER = \['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'\]/);
     assert.match(html, /const ENABLED = new Set\(ORDER\);/);
     assert.match(html, /if \(!THEMES\[id\] \|\| !ENABLED\.has\(id\)\) id = 'live';/);
     assert.match(html, /const startTheme = start === 'neural-live' \? 'neural' : start;/);
@@ -43,16 +43,14 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /T3 SESSIONS/);
     assert.match(html, /id="sBeszel" href="https:\/\/status\.jiaqiz\.duckdns\.org\/" target="_blank"/);
 
-    assert.match(html, /NEURAL · Live Neural Ring/);
+    assert.match(html, /NEURAL · Neural Ring/);
     assert.match(html, /T3 LIVE CORE/);
     assert.match(html, /OPS · live T3 dispatch/);
-    assert.match(html, /SPIDER · live T3 web/);
     assert.match(html, /FACTORY · live T3 assembly/);
     assert.match(html, /NEBULA · live T3 requirement review/);
     assert.match(html, /FORGE · live T3 jobs/);
     assert.match(html, /WORKS · live T3 weaving/);
     assert.match(html, /ION · live T3 decision circuits/);
-    assert.match(html, /PARK · live T3 industrial park/);
     assert.match(html, /LIVE T3 ADAPTER/);
     assert.match(html, /camPointers/);
     assert.match(html, /data-act="zin"/);
@@ -74,7 +72,7 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /sendSignal\(0, slot, liveStatus\(thread\)\.color, \(\) => \{/);
     assert.match(html, /sendSignal\(slot, liveProject, AG\[liveProject\]\.col, null, 'live'\)/);
     assert.doesNotMatch(html, /sendSignal\(from, slot/);
-    assert.match(html, /HQ · T3 Operations Office/);
+    assert.match(html, /HQ · Operations Office/);
     assert.match(html, /hqLive/);
     assert.match(html, /hqlDone/);
     assert.match(html, /hqlZoomIn/);
@@ -97,15 +95,18 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /ONE-FINGER PAN/);
     assert.match(html, /hqlWorker/);
     assert.match(html, /LIVE FEED/);
-    assert.match(html, /OPS · Live Dispatch/);
-    assert.match(html, /SPIDER · Tactical Web/);
+    assert.match(html, /OPS · Dispatch Engine/);
     assert.match(html, /FACTORY · Robot Foundry/);
-    assert.match(html, /NEBULA · Nebula Crawler/);
-    assert.match(html, /FORGE · Horizon Forge/);
-    assert.match(html, /WORKS · Heaven Works/);
-    assert.match(html, /ION · Ion Circuit/);
-    assert.match(html, /PARK · Agent Park/);
-    assert.match(html, /13 · Next/);
+    assert.match(html, /NEBULA · Spec Crawler/);
+    assert.match(html, /FORGE · Event Horizon/);
+    assert.match(html, /WORKS · Orbital Build/);
+    assert.match(html, /ION · Decision Grid/);
+
+    const visibleHtml = html
+      .replace(/<script[\s\S]*?<\/script>/g, '')
+      .replace(/<style[\s\S]*?<\/style>/g, '')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    assert.doesNotMatch(visibleHtml, /[\u4e00-\u9fff]/, 'visible HTML should be fully English');
 
     assert.match(html, /tgWebAppData=/);
     assert.match(html, /telegram-web-app\.js/);

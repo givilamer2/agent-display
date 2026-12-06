@@ -97,7 +97,7 @@
   #hqLive .hql-stats b{font-size:24px;font-weight:700;line-height:1;color:#fff7e9;font-variant-numeric:tabular-nums}
   #hqLive .hql-ph{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;font-size:9px;letter-spacing:.14em;color:#8f8374}
   #hqLive .hql-ph b{font-size:10px;color:#d9cbb8;letter-spacing:.06em}
-  #hqLive .hql-projects{display:flex;gap:7px;overflow:hidden;max-width:1100px}
+  #hqLive .hql-projects{display:flex;gap:7px;overflow:hidden;max-width:calc(100vw - 36px)}
   #hqLive .hql-project{display:flex;align-items:center;gap:7px;min-width:0;max-width:260px;padding:7px 9px;border:1px solid rgba(255,226,186,.12);
     background:rgba(18,13,9,.55);white-space:nowrap}
   #hqLive .hql-project i{flex:none;width:5px;height:5px;border-radius:50%;box-shadow:0 0 7px currentColor}
@@ -132,6 +132,15 @@
     #hqLive .hql-project{flex:1 1 150px;max-width:none;padding:6px 8px}
     #hqLive .hql-project b{font-size:9px}
     #hqLive .hql-hint{display:none}
+  }
+  @media (max-width:520px){
+    #hqLive .hql-live{display:none}
+    #hqLive .hql-title{font-size:22px}
+    #hqLive .hql-title em{font-size:12px;margin-left:5px}
+    #hqLive .hql-sub{font-size:7px;letter-spacing:.08em}
+    #hqLive .hql-actions{gap:5px}
+    #hqLive .hql-btn{padding:7px 7px;font-size:7.5px;letter-spacing:.08em}
+    #gl,#fx{transform:translateY(-2%) scale(1.12);transform-origin:50% 44%}
   }
   #board,#mini,.labels,.tags,.bubs,.mdl,.tip,#tip,.toastx,.glfail{display:none!important}
   `;

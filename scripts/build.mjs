@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { translateUi } from './i18n.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VENDOR = path.join(ROOT, 'vendor/agent-display/index.html');
@@ -16,19 +17,140 @@ const MOBILE_TOOLBAR = path.join(ROOT, 'src/mobile-toolbar.js');
 const HQ_LIVE = path.join(ROOT, 'src/hq-live.js');
 const LIVE_CORE = path.join(ROOT, 'src/t3-live-core.js');
 const OPS_LIVE = path.join(ROOT, 'src/ops-live-adapter.js');
-const SPIDER_LIVE = path.join(ROOT, 'src/spider-live-adapter.js');
 const FACTORY_LIVE = path.join(ROOT, 'src/factory-live-adapter.js');
 const NEBULA_LIVE = path.join(ROOT, 'src/nebula-live-adapter.js');
 const FORGE_LIVE = path.join(ROOT, 'src/forge-live-adapter.js');
 const LOOM_LIVE = path.join(ROOT, 'src/loom-live-adapter.js');
 const ION_LIVE = path.join(ROOT, 'src/ion-live-adapter.js');
-const PARK_LIVE = path.join(ROOT, 'src/park-live-adapter.js');
 const TELEGRAM_SWIPES = path.join(ROOT, 'src/telegram-swipes.js');
 const OUT = path.join(ROOT, 'dist/index.html');
 
-const LIVE_CARD = `<button class="tcard" type="button" data-theme-id="live"><span class="sw" style="border:1px solid #1d3b45;background:radial-gradient(circle at 50% 50%,#38f2a0 0 2px,transparent 2.5px),linear-gradient(90deg,transparent 7px,rgba(73,230,245,.8) 7px 8px,transparent 8px 16px,rgba(73,230,245,.35) 16px 17px,transparent 17px),repeating-linear-gradient(0deg,transparent 0 7px,rgba(73,230,245,.12) 7px 8px),#07131a" aria-hidden="true"></span><span class="tn"><b>LIVE · T3 Tactical Board</b><small>Real environments · projects · threads · pending work</small></span><em>CURRENT</em></button>`;
-const SYS_CARD = `<button class="tcard" type="button" data-theme-id="sys"><span class="sw" style="border:1px solid #1d3b45;background:linear-gradient(90deg,transparent 8px,#49e6f5 8px 9px,transparent 9px 18px,#38f2a0 18px 19px,transparent 19px 28px,#a78bfa 28px 29px,transparent 29px 38px),linear-gradient(0deg,transparent 26px,#16303a 26px 27px,transparent 27px),#07131a" aria-hidden="true"></span><span class="tn"><b>SYS · VM Telemetry</b><small>CPU · memory · disk · network · processes · services</small></span><em>CURRENT</em></button>`;
-const NEXT_CARD = `<div class="tcard next" aria-disabled="true"><span class="sw sw-next" aria-hidden="true"></span><span class="tn"><b>13 · Next</b><small>Series placeholder</small></span></div>`;
+const LIVE_CARD = `<button class="tcard" type="button" data-theme-id="live"><span class="sw" style="border:1px solid #1d3b45;background:radial-gradient(circle at 50% 50%,#38f2a0 0 2px,transparent 2.5px),linear-gradient(90deg,transparent 7px,rgba(73,230,245,.8) 7px 8px,transparent 8px 16px,rgba(73,230,245,.35) 16px 17px,transparent 17px),repeating-linear-gradient(0deg,transparent 0 7px,rgba(73,230,245,.12) 7px 8px),#07131a" aria-hidden="true"></span><span class="tn"><b>LIVE · Tactical Board</b><small>Environments · threads · fleet · live T3 signal</small></span><em>CURRENT</em></button>`;
+const SYS_CARD = `<button class="tcard" type="button" data-theme-id="sys"><span class="sw" style="border:1px solid #1d3b45;background:linear-gradient(90deg,transparent 8px,#49e6f5 8px 9px,transparent 9px 18px,#38f2a0 18px 19px,transparent 19px 28px,#a78bfa 28px 29px,transparent 29px 38px),linear-gradient(0deg,transparent 26px,#16303a 26px 27px,transparent 27px),#07131a" aria-hidden="true"></span><span class="tn"><b>SYS · VM Telemetry</b><small>CPU · memory · disk · network · services</small></span><em>CURRENT</em></button>`;
+const NEXT_CARD = '';
+
+// Copy that must run before the Chinese-to-English map. These strings live in
+// template literals whose surrounding code makes a whole-string match unsafe.
+const RAW_COPY = [
+  ['拆分派单 · 还剩 ${left} 个子板块', 'Split dispatch · ${left} modules left'],
+  ['子板块全部派出 · 盯进度', 'All modules dispatched · tracking'],
+  ['倒计时 · 准备点火', 'Ignition countdown'],
+  ['发射指挥中', 'Launch control active'],
+  ['准备下一单', 'Prep next order'],
+  ['子板块并行中 · ${liveN()} 个工区在干活', '${liveN()} zones working in parallel'],
+  ['发射倒计时 T-${Math.max(1, Math.ceil(proj.tc - .4))}', 'Launch countdown T-${Math.max(1, Math.ceil(proj.tc - .4))}'],
+  ['总工程发射中', 'Master project launching'],
+  ['总工程已交付 · 准备下一个', 'Master delivered · prep next'],
+  ['飞往', 'Flying to'],
+  ['扫描', 'Scanning'],
+  ['已读 ${fmt(crawl.read)} 页', '${fmt(crawl.read)} pages read'],
+  ['走向', 'Moving to'],
+  ["${w.w} · 模糊", '${w.w} · ambiguous'],
+  ['✓ SHIP<i>${t.final} 分</i>', '✓ SHIP<i>${t.final} pts</i>'],
+  ['${t.id}<i>已派单</i>', '${t.id}<i>Dispatched</i>'],
+  ['✓ SPEC<i>可验收</i>', '✓ SPEC<i>acceptance-ready</i>'],
+  ['${t.reads} 词<i>已读完</i>', '${t.reads} words<i>read</i>'],
+  ['星云蛛正在跳向 ${a.k.toLowerCase()} · ${s.words.length} 个词待读', 'Nebula crawler moving to ${a.k.toLowerCase()} · ${s.words.length} words to read'],
+  ['已读 ${s.read} / ${s.words.length}', 'Read ${s.read} / ${s.words.length}'],
+  [' · <em>模糊 ${v.length}</em>', ' · <em>ambiguous ${v.length}</em>'],
+  [' · <u>已补齐 ${fx}</u>', ' · <u>backfilled ${fx}</u>'],
+  [' · 没有模糊词', ' · no ambiguous terms'],
+  [' · 审完', ' · reviewed'],
+  [' · 审查中', ' · reviewing'],
+  ['等 CHIEF 答完 ${openFlags()} 个问题', 'Waiting for CHIEF to answer ${openFlags()} questions'],
+  ['评分 ${task.final || Math.round(task.shown)} · 沿丝线派单 → ${task.path.map(i => AG[i].k).join(\' → \')}', 'Score ${task.final || Math.round(task.shown)} · dispatch along the thread → ${task.path.map(i => AG[i].k).join(\' → \')}'],
+  ['审完，回星核汇总', 'Reviewed · return to core'],
+  ['${task.sections.filter(s => s.done).length} / ${task.sections.length} 审完', '${task.sections.filter(s => s.done).length} / ${task.sections.length} reviewed'],
+  ['${sec.read}/${sec.words.length} 词 · 审查中', '${sec.read}/${sec.words.length} words · reviewing'],
+  ['${sec.words.length}/${sec.words.length} 词 · 审完', '${sec.words.length}/${sec.words.length} words · reviewed'],
+  [' · 补齐 ${v}', ' · backfilled ${v}'],
+  ['${w.w} ⚑ 模糊', '${w.w} ⚑ ambiguous'],
+  ['${w.w} ? 问 CHIEF', '${w.w} ? ask CHIEF'],
+  ['本单已审完', 'order reviewed'],
+  ['正在被审 · ${sec.read}/${sec.words.length}', 'under review · ${sec.read}/${sec.words.length}'],
+  ['本单待审', 'order pending review'],
+  ['负载 ${Math.round(load[k] * 100)}%', 'load ${Math.round(load[k] * 100)}%'],
+  ['assert report.broken == 0, "断丝"', 'assert report.broken == 0, "broken thread"'],
+  ["tone='口语'", "tone='conversational'"],
+  ['# 短视频脚本：钩子 + 正文 + 互动', '# Short-video script: hook + body + CTA'],
+  ['编辑Member', 'Edit member'],
+  ['>移出<', '>Remove<'],
+  ['>编辑<', '>Edit<'],
+  ['全部门 ', 'All departments '],
+];
+
+// Final English polish. Applied after the translation map so the result is
+// consistent no matter which upstream phrase a label started from.
+const POLISH = [
+  ['<span class="zh">Dispatch center</span>', '<span class="zh">DISPATCH CONTROL</span>'],
+  ['ROBOT<em>Robot factory</em>', 'ROBOT<em>ASSEMBLY</em>'],
+  ['NEBULA<em>Starcore Spider</em>', 'NEBULA<em>SPEC</em>'],
+  ['FORGE<em>Vision Forge</em>', 'FORGE<em>SYNTHESIS</em>'],
+  ['WORKS<em>Heavenly Creations</em>', 'WORKS<em>ORBITAL BUILD</em>'],
+  ['CIRCUIT<em>Ion circuit</em>', 'CIRCUIT<em>DECISION GRID</em>'],
+  ['ROBOT FOUNDRY<i>Robot factory · T3 LIVE</i>', 'ROBOT FOUNDRY<i>ASSEMBLY LINE · T3 LIVE</i>'],
+  ['NEBULA CRAWLER<i>Starcore Spider · T3 LIVE</i>', 'NEBULA CRAWLER<i>SPEC INTAKE · T3 LIVE</i>'],
+  ['HORIZON FORGE<i>Vision Forge · T3 LIVE</i>', 'HORIZON FORGE<i>SYNTHESIS · T3 LIVE</i>'],
+  ['HEAVEN WORKS<i>Heavenly Creations · T3 LIVE</i>', 'HEAVEN WORKS<i>ORBITAL BUILD · T3 LIVE</i>'],
+  ['ION CIRCUIT<i>Ion circuit · T3 LIVE</i>', 'ION CIRCUIT<i>DECISION GRID · T3 LIVE</i>'],
+  ['>Perspective<b', '>CAM<b'],
+  ['data-series-pick>Topic<', 'data-series-pick>THEMES<'],
+  ['>Fullscreen<', '>FULL<'],
+  ['MASTER · Overall Engineering', 'MASTER BUILD'],
+  ['LAST ACTION · Latest action', 'LAST ACTION · INGEST'],
+  ['KPI</b><i>Today’s metrics</i>', 'KPI</b><i>SHIFT METRICS</i>'],
+  ['LINE LOAD</b><i>Work Area Load</i>', 'LINE LOAD</b><i>ZONE UTILIZATION</i>'],
+  ['RADAR</b><i>Shop-floor radar</i>', 'RADAR</b><i>FLOOR TRACK</i>'],
+  ['TASK FLOW</b><i>Sub-board task flow</i>', 'TASK FLOW</b><i>SUB-BOARD STREAM</i>'],
+  ['EXEC</b><i>Execute code</i>', 'EXEC</b><i>RUNTIME LOG</i>'],
+  ['CRAWL LOG</b><i>Crawl logs</i>', 'CRAWL LOG</b><i>TRACE</i>'],
+  ['SECTIONS</b><i>Section</i>', 'SECTIONS</b><i>SPEC UNITS</i>'],
+  ['SPEC RADAR</b><i>Requirements quality</i>', 'SPEC RADAR</b><i>CLARITY SCORE</i>'],
+  ['WORD HEAT</b><i>Term heatmap</i>', 'WORD HEAT</b><i>TOKEN LOAD</i>'],
+  ['SPEC SCORE</b><i>Requirements scoring</i>', 'SPEC SCORE</b><i>DISPATCH GATE</i>'],
+  ['CRAWLER.PY</b><i>Audit Script</i>', 'CRAWLER.PY</b><i>AUDITOR</i>'],
+  ['Chief Dispatcher', 'Orchestrator'],
+  ['Loom array · LOOM UNITS', 'LOOM ARRAY'],
+  ['Weaving project · PROJECT', 'WEAVING PROJECT'],
+  ['Silk activity · SILK ACTIVITY', 'SILK ACTIVITY'],
+  ['Split dispatch · ', 'Split · '],
+  ['Completed today', 'Done today'],
+  ['Overall delivery project', 'Delivery project'],
+  ['Today’s sub-board', 'Sub-boards today'],
+  ['Transfer Workcell → Final Assembly', 'Workcell → Assembly'],
+  ['Master Control Satellite', 'ORBITAL DISPATCH'],
+  ['Oblique view', 'Oblique'],
+  ['Forge station · FORGE BAY', 'Forge station · SYNTHESIS BAY'],
+  ['Delivery log · DELIVERED', 'Delivery log · LEDGER'],
+  ['Event stream · EVENT STREAM', 'Event stream · SIGNAL'],
+  ['Dispatch load · DISPATCH', 'Dispatch load · QUEUE'],
+  ['Starcore telemetry · CORE TELEMETRY', 'Starcore telemetry · CORE'],
+  ['Current operation · ACTIVE OPERATION', 'Current operation · ACTIVE'],
+  ['Command Queue · QUEUE', 'Command Queue'],
+  ['Online Units · UNITS', 'Online Units'],
+  ['Thread Tension · TENSION', 'Thread Tension'],
+  ['01 / Loom array · LOOM UNITS', '01 / LOOM ARRAY'],
+  ['02 / Weaving project · PROJECT', '02 / WEAVING PROJECT'],
+  ['03 / Silk activity · SILK ACTIVITY', '03 / SILK ACTIVITY'],
+  ['04 / Delivery log · DELIVERED', '04 / DELIVERY LOG'],
+  ['<em>Decision count</em>DECISIONS · THIS RUN', '<em>Decisions</em>THIS RUN'],
+  ['<em>Median latency</em>MEDIAN LATENCY · P50', '<em>Latency</em>P50'],
+  ['<em>Per-decision token usage</em>TOKENS / DECISION', '<em>Tokens</em>PER DECISION'],
+  ['<em>Confidence</em>CONFIDENCE · Gate 0.85', '<em>Confidence</em>GATE 0.85'],
+  ['{ k: "STATE", zh: "Status" }', '{ k: "STATE", zh: "Context" }'],
+  ['{ k: "ASK", zh: "Ask" }', '{ k: "ASK", zh: "Intent" }'],
+  ['{ k: "THINK", zh: "Inference" }', '{ k: "THINK", zh: "Reasoning" }'],
+  ['{ k: "DECIDE", zh: "Decision" }', '{ k: "DECIDE", zh: "Policy" }'],
+  ['{ k: "GATE", zh: "Gate" }', '{ k: "GATE", zh: "Guardrail" }'],
+  ['{ k: "CODE", zh: "Execute" }', '{ k: "CODE", zh: "Execution" }'],
+  ['>WORKSPACE<i>Execute code</i>', '>WORKSPACE<i>RUNTIME</i>'],
+  ['ADVECTION / PARTICLE SOLVER<i>Particle solver</i>', 'ADVECTION / PARTICLE SOLVER<i>VECTOR FIELD</i>'],
+  ['STABILITY CHECK · Stability', 'STABILITY CHECK · CFL'],
+  ['DEVELOPED BY @赛博老爸', 'DEVELOPED BY @CYBERDAD'],
+  ['>Change Theme<', '>THEMES<'],
+  ['>Particle<', '>GLOW<'],
+  ["themeBtn.textContent = T.dark ? 'Paper' : 'Particle';", "themeBtn.textContent = T.dark ? 'LIGHT' : 'DARK';"],
+];
 
 function replaceOnce(source, search, replacement, label) {
   const index = source.indexOf(search);
@@ -46,7 +168,7 @@ function replaceLast(source, search, replacement, label) {
 }
 
 export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCRIPT, sysTemplate = SYS_TEMPLATE, sysScript = SYS_SCRIPT, out = OUT } = {}) {
-  const [base, liveTemplate, liveScript, sysTemplateText, sysScriptText, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, spiderLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive, parkLive] = await Promise.all([
+  const [base, liveTemplate, liveScript, sysTemplateText, sysScriptText, neuralTemplate, neuralCode, neuralAdapter, mobileToolbar, hqLive, telegramSwipes, nextButton, liveCore, opsLive, factoryLive, nebulaLive, forgeLive, loomLive, ionLive] = await Promise.all([
     readFile(vendor, 'utf8'),
     readFile(template, 'utf8'),
     readFile(script, 'utf8'),
@@ -61,16 +183,22 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     readFile(NEXT_BUTTON, 'utf8'),
     readFile(LIVE_CORE, 'utf8'),
     readFile(OPS_LIVE, 'utf8'),
-    readFile(SPIDER_LIVE, 'utf8'),
     readFile(FACTORY_LIVE, 'utf8'),
     readFile(NEBULA_LIVE, 'utf8'),
     readFile(FORGE_LIVE, 'utf8'),
     readFile(LOOM_LIVE, 'utf8'),
-    readFile(ION_LIVE, 'utf8'),
-    readFile(PARK_LIVE, 'utf8')
+    readFile(ION_LIVE, 'utf8')
   ]);
 
   let html = base;
+
+  function removeRange(source, startMarker, endMarker, label) {
+    const start = source.indexOf(startMarker);
+    const end = source.indexOf(endMarker, start);
+    if (start < 0 || end < 0) throw new Error(`build: removal marker not found: ${label}`);
+    return source.slice(0, start) + source.slice(end);
+  }
+
 
   // Keep the original NEURAL RING theme and its Three.js scene. The patched
   // files are still the same theme, with live T3 data and mobile camera fixes.
@@ -86,6 +214,33 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   const patchedNeuralCode = neuralCode.replace('/*__LIVE_T3_ADAPTER__*/', neuralAdapter.trim());
   html = replaceOnce(html, originalNeuralTemplate, neuralTemplate.trim(), 'neural template');
   html = replaceOnce(html, originalNeuralCode, patchedNeuralCode + '\n\n', 'neural mount');
+
+
+  // SPIDER and PARK are intentionally retired. Remove their templates, mounts,
+  // hosts, picker cards, and registry entries from the vendor page.
+  html = removeRange(html,
+    '<!-- ===== 主题 02 · SPIDER 蛛网战术 ===== -->',
+    '<!-- ===== 主题 03 · NEURAL 神经星环 ===== -->',
+    'spider template');
+  html = removeRange(html,
+    '<!-- ===== 主题 09 · PARK 智造园区 ===== -->',
+    '<!-- ===== 主题 10 · HQ 智能总部 ===== -->',
+    'park template');
+  html = removeRange(html,
+    '/* ===== 主题 02 · SPIDER 蛛网战术 ===== */',
+    '/* ===== 主题 03 · NEURAL 神经星环 ===== */',
+    'spider mount');
+  html = removeRange(html,
+    '/* ================= 主题 09 · PARK 智造园区（原生 WebGL 3D 园区 + 车间，不依赖 three.js） ================= */',
+    '/* ================= 主题 10 · HQ 智能总部（原生 WebGL 3D 行政总部，不依赖 three.js） ================= */',
+    'park mount');
+  html = html.replace(/<button class="tcard" type="button" data-theme-id="spider">[\s\S]*?<\/button>\n?/, '');
+  html = html.replace(/<button class="tcard" type="button" data-theme-id="park">[\s\S]*?<\/button>\n?/, '');
+  html = html.replace(/<div class="th-host" id="host-spider" hidden><\/div>\n?/, '');
+  html = html.replace(/<div class="th-host" id="host-park" hidden><\/div>\n?/, '');
+  html = html.replace(/    spider: \{host: 'host-spider',[^\n]*\n/, '');
+  html = html.replace(/    park:   \{host: 'host-park',[^\n]*\n/, '');
+  html = html.replace(/<div class="tcard next"[\s\S]*?<\/div>\n?/, '');
 
   html = replaceOnce(html, '<head>', `<head>
 <script>\n${liveCore.trim()}\n</script>
@@ -126,11 +281,11 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     '<div class="pk-f"><span>NEXT TO CHANGE PAGES · T TO CYCLE</span><span>DEVELOPED BY @赛博老爸</span></div>',
     'picker footer'
   );
-  const neuralCard = '<button class="tcard" type="button" data-theme-id="neural"><span class="sw sw-neural" aria-hidden="true"></span><span class="tn"><b>NEURAL · Live Neural Ring</b><small>Real T3 projects and threads · drag · pinch · NEXT</small></span><em>当前</em></button>';
+  const neuralCard = '<button class="tcard" type="button" data-theme-id="neural"><span class="sw sw-neural" aria-hidden="true"></span><span class="tn"><b>NEURAL · Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small></span><em>当前</em></button>';
   html = replaceOnce(
     html,
     '<b>03 · NEURAL 神经星环</b><small>13 个神经团 · 突触脉冲派单 · HUD 星环</small>',
-    '<b>NEURAL · Live Neural Ring</b><small>Real T3 projects and threads · drag · pinch · NEXT</small>',
+    '<b>NEURAL · Neural Ring</b><small>13 agent clusters · synaptic handoffs · live HUD</small>',
     'neural card'
   );
 
@@ -142,30 +297,23 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   );
   html = html.replaceAll('<em>当前</em>', '<em>CURRENT</em>');
   const cardLabels = [
-    ['<b>01 · OPS 纸面工程</b><small>纸与墨的工程图 · 调度飞轮 · 可切粒子荧光</small>', '<b>OPS · Live Dispatch</b><small>Live projects, threads and review flywheel</small>', 'ops card'],
-    ['<b>02 · SPIDER 蛛网战术</b><small>粉框作战室 · 巡检蛛 · token 账与交付飞轮</small>', '<b>SPIDER · Tactical Web</b><small>Live war-room · crawler · delivery flywheel</small>', 'spider card'],
-    ['<b>04 · FACTORY 机器人工厂</b><small>整座 3D 车间 · 12 台机器人接力 · 总工程造完就发射</small>', '<b>FACTORY · Robot Foundry</b><small>Live projects assembled by 12 robots</small>', 'factory card'],
-    ['<b>05 · NEBULA 星核蜘蛛</b><small>12 团智能体星云 · 星云蛛逐字审需求 · 过线才派单</small>', '<b>NEBULA · Nebula Crawler</b><small>Live thread review across 12 project clouds</small>', 'nebula card'],
-    ['<b>06 · FORGE 视界熔炉</b><small>黑洞吸积子 Agent 情报 · 星核投影出整机再拆解 · 逐件交付</small>', '<b>FORGE · Horizon Forge</b><small>Live projects forged from the T3 signal</small>', 'forge card'],
-    ['<b>07 · WORKS 天工开物</b><small>总控卫星派单 · 8 台机械喷射光丝 · 粒子一滴滴织出项目</small>', '<b>WORKS · Heaven Works</b><small>Live projects woven thread by thread</small>', 'works card'],
-    ['<b>08 · ION 离子回路</b><small>全屏决策电路 · 离子高速穿行 · 每个任务一种颜色</small>', '<b>ION · Ion Circuit</b><small>Live threads as decision circuits</small>', 'ion card'],
-    ['<b>09 · PARK 智造园区</b><small>微缩工业园区 · 6 座车间 = 6 条工作流 · 调度台控启停</small>', '<b>PARK · Agent Park</b><small>Six live project workshops with telemetry</small>', 'park card']
+    ['<b>01 · OPS 纸面工程</b><small>纸与墨的工程图 · 调度飞轮 · 可切粒子荧光</small>', '<b>OPS · Dispatch Engine</b><small>Context routing · review flywheel · particle telemetry</small>', 'ops card'],
+    ['<b>04 · FACTORY 机器人工厂</b><small>整座 3D 车间 · 12 台机器人接力 · 总工程造完就发射</small>', '<b>FACTORY · Robot Foundry</b><small>Master assembly · 12 robot stages · ship on green</small>', 'factory card'],
+    ['<b>05 · NEBULA 星核蜘蛛</b><small>12 团智能体星云 · 星云蛛逐字审需求 · 过线才派单</small>', '<b>NEBULA · Spec Crawler</b><small>Requirement crawl · ambiguity flags · score gate</small>', 'nebula card'],
+    ['<b>06 · FORGE 视界熔炉</b><small>黑洞吸积子 Agent 情报 · 星核投影出整机再拆解 · 逐件交付</small>', '<b>FORGE · Event Horizon</b><small>Sub-agent intel · part-by-part synthesis · delivery ledger</small>', 'forge card'],
+    ['<b>07 · WORKS 天工开物</b><small>总控卫星派单 · 8 台机械喷射光丝 · 粒子一滴滴织出项目</small>', '<b>WORKS · Orbital Build</b><small>Satellite dispatch · 8 weaving agents · particle loom</small>', 'works card'],
+    ['<b>08 · ION 离子回路</b><small>全屏决策电路 · 离子高速穿行 · 每个任务一种颜色</small>', '<b>ION · Decision Grid</b><small>State → ask → think → decide · ion-fast routing</small>', 'ion card'],
   ];
   for (const [search, replacement, label] of cardLabels) html = replaceOnce(html, search, replacement, label);
 
   html = replaceOnce(
     html,
     '<b>10 · HQ 智能总部</b><small>回字形总部沙盘 · 中央总经理办公室 · 点 Chief 派任务、点 HR 管人员</small>',
-    '<b>HQ · T3 Operations Office</b><small>Live T3 projects and threads in the original 3D headquarters</small>',
+    '<b>HQ · Operations Office</b><small>Isometric floor · Chief dispatch · live project load</small>',
     'hq card'
   );
 
-  html = replaceOnce(
-    html,
-    '<div class="tcard next" aria-disabled="true"><span class="sw sw-next" aria-hidden="true"></span><span class="tn"><b>11 · 下一款</b><small>系列主题筹备中</small></span></div>',
-    `${NEXT_CARD}`,
-    'picker card'
-  );
+  html = html.replaceAll('<div class="tcard next" aria-disabled="true"><span class="sw sw-next" aria-hidden="true"></span><span class="tn"><b>NEXT · More pages</b><small>Series placeholder</small></span></div>', '');
 
   html = replaceOnce(
     html,
@@ -184,7 +332,7 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   html = replaceOnce(
     html,
     "const ORDER = ['ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';",
-    "const ORDER = ['live', 'sys', 'ops', 'spider', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'park', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
+    "const ORDER = ['live', 'sys', 'ops', 'neural', 'factory', 'nebula', 'forge', 'works', 'ion', 'hq'], KEY = 'agent-series-theme';\n  const ENABLED = new Set(ORDER);",
     'theme order'
   );
 
@@ -291,11 +439,8 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
   }
 
   html = injectTheme(html,
-    'requestAnimationFrame(frame);\n}\n\n/* ===== 主题 02 · SPIDER 蛛网战术 ===== */',
+    'setTimeout(hudTick, 500);\nrequestAnimationFrame(frame);\n}',
     opsLive, 'ops live adapter');
-  html = injectTheme(html,
-    'renderCards(); renderFeed(); renderReview(); renderRules(); renderFlow(); renderHeader();\nrequestAnimationFrame(frame);\n}\n\n/* ===== 主题 03 · NEURAL 神经星环 ===== */',
-    spiderLive, 'spider live adapter');
   html = injectTheme(html,
     'requestAnimationFrame(frame);\n}\n\n/* ===== 主题 05 · NEBULA 星核蜘蛛 ===== */',
     factoryLive, 'factory live adapter');
@@ -309,11 +454,37 @@ export async function build({ vendor = VENDOR, template = TEMPLATE, script = SCR
     'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 08 · ION 离子回路（DOM 决策卡 + 原生 WebGL 离子电路，不依赖 three.js） ================= */',
     loomLive, 'loom live adapter');
   html = injectTheme(html,
-    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 09 · PARK 智造园区（原生 WebGL 3D 园区 + 车间，不依赖 three.js） ================= */',
+    'host.__st = function () { return { ci: ST.ci, ph: ST.ph, hop: ST.hop, sub: ST.sub, s: VW.s, rib: nRib, spr: nSpr, glow: nGlow, vis: VISROWS.map(function (r) { return r ? r.join("-") : "x"; }).join(" ") }; };\nrequestAnimationFrame(frame);\n}',
     ionLive, 'ion live adapter');
-  html = injectTheme(html,
-    'requestAnimationFrame(frame);\n}\n\n/* ================= 主题 10 · HQ 智能总部（原生 WebGL 3D 行政总部，不依赖 three.js） ================= */',
-    parkLive, 'park live adapter');
+
+  html = replaceOnce(
+    html,
+    '</head>',
+    `<style>
+/* Desktop theme picker: two compact columns instead of one tall strip. */
+#picker .pk{width:min(1080px,100%)}
+#picker .pk-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#picker .tcard{grid-template-columns:68px minmax(0,1fr) auto;gap:12px;padding:9px 12px 9px 8px}
+#picker .sw{width:68px;height:46px}
+#picker .pk-h b{font-size:20px}
+#picker .pk-h span{font-size:9px}
+@media (max-width:760px){
+  #picker .pk{width:min(560px,100%)}
+  #picker .pk-list{grid-template-columns:minmax(0,1fr)}
+  #picker .tcard{grid-template-columns:64px minmax(0,1fr)}
+  #picker .sw{width:64px;height:42px}
+}
+</style></head>`,
+    'final style'
+  );
+
+  for (const [source, target] of [...RAW_COPY].sort((a, b) => b[0].length - a[0].length)) {
+    html = html.replaceAll(source, target);
+  }
+  html = await translateUi(html);
+  for (const [source, target] of [...POLISH].sort((a, b) => b[0].length - a[0].length)) {
+    html = html.replaceAll(source, target);
+  }
 
   await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, html, 'utf8');

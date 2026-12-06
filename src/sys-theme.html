@@ -77,7 +77,7 @@ button{color:inherit}
 .err{color:var(--red)}
 
 /* layout */
-.wrap{position:relative; z-index:1; width:min(1380px,100%); margin:0 auto; padding:16px 20px 22px}
+.wrap{position:relative; z-index:1; width:min(1720px,100%); margin:0 auto; padding:16px 22px 22px}
 .banner{border:1px solid rgba(255,102,117,.35); background:rgba(255,102,117,.07); color:var(--red); border-radius:4px; padding:9px 11px; font-size:8.5px; line-height:1.6; letter-spacing:.04em; margin-bottom:10px}
 .banner.warn{border-color:rgba(255,197,92,.35); background:rgba(255,197,92,.07); color:var(--amber)}
 .metrics{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px}
@@ -210,6 +210,31 @@ button{color:inherit}
   #sSample{display:none}
   .chart{height:130px}
   .cores{grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:981px) and (min-height:900px){
+  .wrap{width:min(1760px,100%); padding:10px 22px 0}
+  .metrics{gap:12px}
+  .metric{min-height:82px; padding:10px 14px 9px}
+  .metric .value{font-size:34px; margin-top:5px}
+  .metric .sub{margin-top:4px}
+  .grid{gap:10px; margin-top:10px}
+  .rail{gap:10px}
+  .panel-h{padding:8px 13px}
+  .cpu-panel .chart-wrap{min-height:180px; padding-top:6px}
+  .cpu-panel .chart{min-height:160px}
+  .cores{padding:8px 13px 7px; gap:4px}
+  .cpu-foot{padding-bottom:8px}
+  .usage-big{padding:9px 13px 2px; font-size:24px}
+  .bar{margin:7px 13px 6px}
+  .kv{gap:3px; padding:0 13px 9px}
+  .net-row{padding:5px 13px 0}
+  .spark{height:46px; margin:4px 13px 7px}
+  .split{gap:10px; margin-top:10px}
+  .proc-row{padding:4px 12px}
+  .sysinfo{margin-top:10px}
+  .sys-grid{padding:7px 12px}
+  .services{padding:0 12px 8px}
+  .foot{margin-top:8px; padding-top:6px}
 }
 @media (prefers-reduced-motion:reduce){
   .aurora,.sigil::before,.sigil::after,.link.ok i{animation:none}

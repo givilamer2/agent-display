@@ -1,10 +1,10 @@
 (() => {
   'use strict';
 
-  // The two 2D desktop boards do not have a usable portrait layout. On a
-  // narrow screen, open them in a readable desktop-width / zoomed view with
-  // native panning. The other themes already adapt.
-  const mode = { ops: true, spider: true };
+  // The OPS desktop board does not have a usable portrait layout. On a narrow
+  // screen, open it in a readable desktop-width view with native panning. The
+  // other themes already adapt.
+  const mode = { ops: true };
   const media = window.matchMedia('(max-width: 1100px)');
   let current = document.documentElement.dataset.series || 'live';
 
@@ -47,12 +47,6 @@
         '.stage{height:560px!important;max-height:560px!important}',
         '.panels{grid-template-columns:repeat(4,minmax(0,1fr))!important}'
       ].join('');
-    } else if (id === 'spider') {
-      style.textContent = [
-        '.fit{overflow:auto!important}',
-        '.hint{display:none!important}',
-        '.board{left:0!important;top:0!important;transform:scale(calc(var(--s) * 4))!important;transform-origin:top left!important}'
-      ].join('');
     }
     if (!style.textContent) return;
     shadow.append(style);
@@ -61,14 +55,14 @@
   }
 
   function clearAll() {
-    for (const id of ['ops', 'spider']) {
+    for (const id of ['ops']) {
       hostFor(id)?.shadowRoot?.querySelector('style[data-mobile-desktop]')?.remove();
     }
   }
 
   function update(id) {
     current = id || document.documentElement.dataset.series || current || 'live';
-    const visible = media.matches && (current === 'ops' || current === 'spider');
+    const visible = media.matches && current === 'ops';
     bar.hidden = !visible;
     if (!visible) {
       clearAll();
@@ -86,7 +80,7 @@
   });
 
   viewButton.addEventListener('click', () => {
-    if (current !== 'ops' && current !== 'spider') return;
+    if (current !== 'ops') return;
     mode[current] = mode[current] === false;
     update(current);
   });
