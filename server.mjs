@@ -36,6 +36,7 @@ const BESZEL_PORTAL_URL = process.env.BESZEL_PORTAL_URL || '';
 const BESZEL_PORTAL_PASSWORD = process.env.BESZEL_PORTAL_PASSWORD || BESZEL_PASSWORD;
 const T3_DISPLAY_LABEL = process.env.T3_DISPLAY_LABEL || 'T3 · LAPTOP';
 const FLEET_TTL_MS = Number(process.env.BESZEL_REFRESH_MS || 15_000);
+const STATUS_FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#071017"/><rect x="5" y="7" width="22" height="15" rx="3" fill="none" stroke="#49e6f5" stroke-width="1.8"/><path d="M8 14h4l2-3 3 6 2-3h5" fill="none" stroke="#49e6f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10" r="2" fill="#38f2a0"/><path d="M12 26h8" stroke="#49e6f5" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 if (!DISPLAY_TOKEN) {
   console.error('agent-display: DISPLAY_TOKEN is required. Run `node scripts/init.mjs` first.');
@@ -247,14 +248,25 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/favicon.svg') {
+      res.writeHead(200, commonHeaders({
+        'Content-Type': 'image/svg+xml; charset=utf-8',
+        'Cache-Control': 'public, max-age=86400',
+        'Content-Length': Buffer.byteLength(STATUS_FAVICON)
+      }));
+      res.end(STATUS_FAVICON);
+      return;
+    }
+
     if (url.pathname === '/manifest.webmanifest') {
       sendJson(res, 200, {
-        name: 'T3 Tactical Board',
-        short_name: 'T3 Board',
+        name: 'Status',
+        short_name: 'Status',
         start_url: '/#beszel',
         display: 'standalone',
         background_color: '#04070a',
-        theme_color: '#04070a'
+        theme_color: '#04070a',
+        icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
       });
       return;
     }

@@ -141,7 +141,7 @@ const POLISH = [
   ['{ k: "CODE", zh: "Execute" }', '{ k: "CODE", zh: "Execution" }'],
   ['>WORKSPACE<i>Execute code</i>', '>WORKSPACE<i>RUNTIME</i>'],
   ['ADVECTION / PARTICLE SOLVER<i>Particle solver</i>', 'ADVECTION / PARTICLE SOLVER<i>VECTOR FIELD</i>'],
-  ['<h1>AGENT OPS / ', '<h1>t3-display / '],
+  ['<h1>AGENT OPS / ', '<h1>T3 / '],
   ['STABILITY CHECK · Stability', 'T3 EVENT RATE · LIVE'],
   ['STABILITY CHECK · CFL', 'T3 EVENT RATE · LIVE'],
   ['CFL = |u|·Δt/Δx = ', 'events observed = '],
@@ -250,11 +250,12 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
 
   html = replaceOnce(html, '<head>', `<head>
 <script>\n${liveCore.trim()}\n</script>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#04070a">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>`, 'head');
 
-  html = replaceOnce(html, '<title>Agent 战术大屏</title>', '<title>t3-display</title>', 'title');
+  html = replaceOnce(html, '<title>Agent 战术大屏</title>', '<title>Status</title>', 'title');
   html = html.replaceAll('示例数据 · 本地模拟 · 未接模型', 'T3 LIVE · READ-ONLY');
   html = html.replaceAll('示例数据 · 模拟运行', 'T3 LIVE · REAL SIGNAL');
   html = html.replaceAll(' · 示例数据', ' · T3 LIVE');
@@ -271,7 +272,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(
     html,
     '<b id="pkT">AGENT 战术大屏</b><span>THEME SERIES · 主题</span>',
-    '<b id="pkT">t3-display</b><span>THEME SERIES</span>',
+    '<b id="pkT">Status</b><span>MONITOR + VISUALISER</span>',
     'picker heading'
   );
   html = replaceOnce(
@@ -315,10 +316,10 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
     html,
     '<div class="th-host" id="host-ops" hidden></div>',
     `<div id="beszel-surface" hidden>
-  <div id="beszel-boot" role="status"><i aria-hidden="true"></i><span>CONNECTING TO BESZEL</span></div>
+  <div id="beszel-boot" role="status"><i aria-hidden="true"></i><span>LOADING STATUS</span></div>
   <iframe id="beszel-frame" data-src="${BESZEL_PUBLIC_URL}" title="Beszel system status" referrerpolicy="no-referrer" allow="fullscreen"></iframe>
 </div>
-<button id="surface-toggle" type="button" aria-label="Switch surface"><span class="st-dot" aria-hidden="true"></span><span class="st-label">T3 BOARD · T</span></button>
+<button id="surface-toggle" type="button" aria-label="Switch surface"><span class="st-dot" aria-hidden="true"></span><span class="st-label">VISUALISER · T</span></button>
 <div class="th-host" id="host-ops" hidden></div>`,
     'beszel surface'
   );
@@ -326,7 +327,7 @@ export async function build({ vendor = VENDOR, out = OUT } = {}) {
   html = replaceOnce(
     html,
     '<div class="pk-list">',
-    '<div class="pk-list">\n   <button class="tcard" type="button" data-theme-id="beszel"><span class="sw sw-beszel" aria-hidden="true"></span><span class="tn"><b>SYSTEM · BESZEL — Fleet Status</b><small>Live VM health · landing surface · read-only</small></span><em>CURRENT</em></button>',
+    '<div class="pk-list">\n   <button class="tcard" type="button" data-theme-id="beszel"><span class="sw sw-beszel" aria-hidden="true"></span><span class="tn"><b>00 · STATUS — Fleet Monitor</b><small>Beszel VM health · landing surface · read-only</small></span><em>CURRENT</em></button>',
     'beszel card'
   );
 

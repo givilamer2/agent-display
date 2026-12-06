@@ -1,4 +1,4 @@
-# t3-display — T3 tactical board
+# Status — Beszel + T3 visualiser
 
 One app: the Beszel fleet-status landing page plus a read-only T3 Code
 visualiser with eight live pages. This repository is the standalone home of the
@@ -37,8 +37,8 @@ T3; NEURAL and HQ keep their original scenes with read-only T3 overlays:
 The board is designed to run on the T3 VM and be opened as a **Telegram Mini
 App**. All eight pages are in the picker and navigation rotation.
 
-The board lands on **SYSTEM · BESZEL** (the live status hub embedded from
-`/beszel/` on the same origin). `T` cycles
+The board lands on **STATUS** (the Beszel hub embedded from `/beszel/` on the
+same origin). `T` cycles
 `BESZEL → OPS → NEURAL → FACTORY → NEBULA → FORGE → WORKS → ION → HQ → BESZEL`.
 Direct hashes are `#beszel`, `#ops`, `#neural`, `#factory`, `#nebula`,
 `#forge`, `#works`, `#ion`, and `#hq`.
@@ -47,11 +47,11 @@ Direct hashes are `#beszel`, `#ops`, `#neural`, `#factory`, `#nebula`,
 
 - Use the **NEXT** button at the top right to move to the next page.
 - On desktop, press **T** or use the NEXT button.
-- Press **B** anywhere, or click the floating **BESZEL · B** button, to return
-  to the status landing page from any visualiser page. The same button reads
-  **T3 BOARD · T** while Beszel is visible.
-- The theme picker also lists **SYSTEM · BESZEL**, so the landing page is part
-  of the normal cycle.
+- Press **B** anywhere, or click the floating **STATUS · B** button, to return
+  to the Status landing page from any visualiser page. The same button reads
+  **VISUALISER · T** while Status is visible.
+- The theme picker also lists **STATUS — Fleet Monitor**, so the landing page is
+  part of the normal cycle.
 - HQ is mobile-first. The original 1920-wide animation boards scale for narrow
   screens; OPS also has a FIT / DESKTOP control with native panning.
 

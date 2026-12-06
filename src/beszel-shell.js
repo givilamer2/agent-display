@@ -48,8 +48,8 @@
 
   function sync() {
     const beszel = current() === SURFACE;
-    if (label) label.textContent = beszel ? 'T3 BOARD · T' : 'BESZEL · B';
-    toggle.title = beszel ? 'Open the T3 visualiser (T)' : 'Open Beszel system status (B)';
+    if (label) label.textContent = beszel ? 'VISUALISER · T' : 'STATUS · B';
+    toggle.title = beszel ? 'Open the visualiser (T)' : 'Open Status (B)';
     toggle.setAttribute('aria-label', toggle.title);
     toggle.setAttribute('aria-pressed', String(beszel));
     if (beszel) scheduleFrame();

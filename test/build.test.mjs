@@ -34,8 +34,9 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /data-series-next/);
     assert.match(html, /NEXT TO CHANGE PAGES/);
     assert.doesNotMatch(html, /doubleTapBlocked|lastTap/);
-    assert.match(html, /<title>t3-display<\/title>/);
-    assert.match(html, /<b id="pkT">t3-display<\/b>/);
+    assert.match(html, /<title>Status<\/title>/);
+    assert.match(html, /<b id="pkT">Status<\/b>/);
+    assert.match(html, /href="\/favicon.svg"/);
     assert.match(html, /if \(!ORDER\.includes\(start\)\) start = 'beszel';/);
     assert.match(html, /\.agents\{list-style:none;margin:0;padding:0;height:100%;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
     assert.match(html, /eventFeed/);
@@ -46,7 +47,8 @@ test('build injects the live themes and enabled-only navigation', async () => {
     assert.match(html, /id="beszel-frame" data-src="\/beszel\/"/);
     assert.match(html, /id="surface-toggle"/);
     assert.match(html, /data-theme-id="beszel"/);
-    assert.match(html, /SYSTEM · BESZEL — Fleet Status/);
+    assert.match(html, /00 · STATUS — Fleet Monitor/);
+    assert.match(html, /VISUALISER · T/);
     assert.match(html, /agent-series-beszel/);
     assert.match(html, /e\.key === 'b'/);
     assert.match(html, /t3-display:shortcut/);
